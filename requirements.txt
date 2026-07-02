@@ -1,0 +1,16 @@
+# FastAPI backend and ASGI server
+fastapi
+uvicorn
+pydantic
+
+# Data analysis and manipulation
+pandas
+numpy
+openpyxl
+
+# Machine Learning and modeling
+scikit-learn
+xgboost
+joblib
+scipy
+

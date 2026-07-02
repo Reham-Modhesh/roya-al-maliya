@@ -1,0 +1,18 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node dependencies
+node_modules/
+dist/
+
+# Large models (avoid exceeding GitHub 100MB file limit)
+loan_simulator_model.pkl
+expense_categorizer_model.pkl
+loan_dataset_20000.csv
+credit_risk_dataset.csv
