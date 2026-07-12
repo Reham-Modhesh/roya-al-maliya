@@ -1,243 +1,797 @@
 import os
+import re
 import pickle
 import pandas as pd
 import numpy as np
+
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report, accuracy_score
 
-def load_and_standardize_data(expenses_csv_path, personal_finance_path):
-    """
-    Loads Expenses Data Set.csv and Personal Finance Dataset,
-    standardizing them into a unified format:
-    - Date (Datetime)
-    - Transaction Description (String)
-    - Category (String)
-    - Amount (Float, absolute value)
-    - Type (String: 'Income' or 'Expense')
-    """
-    print("--- Loading and Standardizing Datasets ---")
-    
-    # 1. Load Expenses Data Set.csv
+
+# ============================================================
+# CATEGORY CONFIGURATION
+# ============================================================
+
+CATEGORY_MAPPING = {
+    # Food
+    "food": "Food & Dining",
+    "food & drink": "Food & Dining",
+    "food and drink": "Food & Dining",
+    "dining": "Food & Dining",
+    "restaurant": "Food & Dining",
+    "restaurants": "Food & Dining",
+
+    # Housing
+    "rent": "Rent & Housing",
+    "housing": "Rent & Housing",
+    "mortgage": "Rent & Housing",
+
+    # Transport
+    "travel": "Travel & Transport",
+    "transport": "Travel & Transport",
+    "transportation": "Travel & Transport",
+
+    # Utilities
+    "utilities": "Utilities",
+    "bills": "Utilities",
+    "bill": "Utilities",
+
+    # Shopping
+    "shopping": "Shopping",
+    "merchandise": "Shopping",
+
+    # Health
+    "health": "Health & Fitness",
+    "health & fitness": "Health & Fitness",
+    "fitness": "Health & Fitness",
+    "medical": "Health & Fitness",
+
+    # Entertainment
+    "entertainment": "Entertainment",
+
+    # Investment
+    "investment": "Investment",
+    "investments": "Investment",
+
+    # Income
+    "salary": "Salary",
+    "income": "Salary",
+
+    # Other
+    "other": "Other",
+}
+
+
+# ============================================================
+# MANUALLY CURATED TRAINING EXAMPLES
+# ============================================================
+
+MANUAL_EXAMPLES = {
+
+    "Food & Dining": [
+        "restaurant payment",
+        "paid for restaurant",
+        "dinner at restaurant",
+        "lunch at restaurant",
+        "breakfast at restaurant",
+        "coffee at starbucks",
+        "starbucks coffee",
+        "coffee shop",
+        "cafe payment",
+        "paid for coffee",
+        "food delivery",
+        "ordered food",
+        "restaurant bill",
+        "meal payment",
+        "mcdonalds meal",
+        "albaik restaurant",
+        "kfc restaurant",
+        "burger king meal",
+        "pizza restaurant",
+        "grocery food purchase",
+        "supermarket groceries",
+        "bought groceries",
+    ],
+
+    "Rent & Housing": [
+        "rent payment",
+        "monthly rent",
+        "apartment rent",
+        "house rent",
+        "paid landlord",
+        "housing payment",
+        "mortgage payment",
+        "monthly mortgage",
+        "apartment maintenance",
+        "home maintenance",
+    ],
+
+    "Travel & Transport": [
+        "uber ride",
+        "uber trip",
+        "taxi ride",
+        "taxi payment",
+        "careem ride",
+        "bus ticket",
+        "train ticket",
+        "flight ticket",
+        "airline ticket",
+        "airport taxi",
+        "fuel payment",
+        "gas station",
+        "car fuel",
+        "parking payment",
+        "car rental",
+        "metro ticket",
+    ],
+
+    "Utilities": [
+        "electricity bill",
+        "monthly electricity bill",
+        "water bill",
+        "internet bill",
+        "stc internet",
+        "mobile phone bill",
+        "telephone bill",
+        "utility payment",
+        "paid electricity",
+        "paid water bill",
+        "wifi payment",
+    ],
+
+    "Shopping": [
+        "amazon purchase",
+        "amazon electronics",
+        "shopping mall",
+        "clothes purchase",
+        "bought clothes",
+        "online shopping",
+        "electronics purchase",
+        "bought laptop",
+        "bought phone",
+        "store purchase",
+        "retail purchase",
+        "shoes purchase",
+    ],
+
+    "Health & Fitness": [
+        "hospital payment",
+        "doctor appointment",
+        "medical bill",
+        "pharmacy purchase",
+        "medicine purchase",
+        "gym membership",
+        "fitness membership",
+        "health insurance",
+        "dental clinic",
+        "dentist payment",
+    ],
+
+    "Entertainment": [
+        "cinema ticket",
+        "movie ticket",
+        "netflix subscription",
+        "spotify subscription",
+        "gaming purchase",
+        "video game",
+        "concert ticket",
+        "entertainment payment",
+        "theme park ticket",
+    ],
+
+    "Investment": [
+        "stock investment",
+        "investment deposit",
+        "bought stocks",
+        "mutual fund investment",
+        "investment account",
+        "portfolio investment",
+        "etf investment",
+        "shares purchase",
+    ],
+
+    "Salary": [
+        "salary payment",
+        "salary payroll deposit",
+        "monthly salary",
+        "salary deposit",
+        "payroll income",
+        "received salary",
+        "employer salary payment",
+        "monthly payroll",
+    ],
+
+    "Other": [
+        "miscellaneous payment",
+        "unknown expense",
+        "other payment",
+        "general expense",
+        "uncategorized transaction",
+        "misc purchase",
+    ],
+}
+
+
+# ============================================================
+# TEXT CLEANING
+# ============================================================
+
+def clean_text(text):
+    if pd.isna(text):
+        return ""
+
+    text = str(text).lower().strip()
+
+    text = re.sub(r"http\S+|www\S+", " ", text)
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    text = re.sub(r"\d+", " number ", text)
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+# ============================================================
+# CATEGORY STANDARDIZATION
+# ============================================================
+
+def standardize_category(category):
+
+    if pd.isna(category):
+        return "Other"
+
+    category = str(category).strip().lower()
+
+    return CATEGORY_MAPPING.get(category, "Other")
+
+
+# ============================================================
+# LOAD DATA
+# ============================================================
+
+def load_and_standardize_data(
+    expenses_csv_path,
+    personal_finance_path
+):
+
+    print("\n--- Loading and Standardizing Datasets ---")
+
+    frames = []
+
+    # --------------------------------------------------------
+    # EXPENSES DATASET
+    # --------------------------------------------------------
+
     if not os.path.exists(expenses_csv_path):
-        raise FileNotFoundError(f"Expenses CSV file not found at: {expenses_csv_path}")
-    
-    print(f"Loading expenses dataset from: {expenses_csv_path}")
+        raise FileNotFoundError(
+            f"Expenses dataset not found: {expenses_csv_path}"
+        )
+
+    print(f"Loading Expenses Dataset: {expenses_csv_path}")
+
     df_exp = pd.read_csv(expenses_csv_path)
-    
-    # Standardize df_exp
-    # Raw columns: Posting Date, Day of the Week, Amount, Category, Description, Source
-    df_exp_std = pd.DataFrame()
-    df_exp_std['Date'] = pd.to_datetime(df_exp['Posting Date'], format='mixed', errors='coerce')
-    df_exp_std['Transaction Description'] = df_exp['Description'].fillna('')
-    df_exp_std['Category'] = df_exp['Category']
-    df_exp_std['Amount'] = df_exp['Amount'].abs()
-    # Negative amount represents expense, positive represents income
-    df_exp_std['Type'] = df_exp['Amount'].apply(lambda x: 'Income' if x > 0 else 'Expense')
-    df_exp_std['Source_Dataset'] = 'Expenses Data Set'
-    
-    # 2. Load Personal Finance Dataset
-    # Since Personal_Finance_Dataset.csv may be named Personal_Finance_Dataset.xlsx in some environments,
-    # we handle both formats gracefully.
-    df_pf = None
+
+    exp = pd.DataFrame()
+
+    exp["Transaction Description"] = (
+        df_exp["Description"]
+        .fillna("")
+        .astype(str)
+    )
+
+    exp["Category"] = (
+        df_exp["Category"]
+        .apply(standardize_category)
+    )
+
+    frames.append(exp)
+
+    print(f"Expenses Dataset Records: {len(exp)}")
+
+    # --------------------------------------------------------
+    # PERSONAL FINANCE DATASET
+    # --------------------------------------------------------
+
     actual_pf_path = personal_finance_path
-    
+
     if not os.path.exists(actual_pf_path):
-        # If .csv was specified but doesn't exist, check for .xlsx fallback
-        if actual_pf_path.endswith('.csv'):
-            xlsx_fallback = actual_pf_path[:-4] + '.xlsx'
-            if os.path.exists(xlsx_fallback):
-                print(f"Personal Finance CSV not found, falling back to Excel: {xlsx_fallback}")
-                actual_pf_path = xlsx_fallback
+
+        if actual_pf_path.lower().endswith(".csv"):
+
+            xlsx_path = actual_pf_path[:-4] + ".xlsx"
+
+            if os.path.exists(xlsx_path):
+
+                actual_pf_path = xlsx_path
+
+                print(
+                    "Personal Finance CSV not found. "
+                    f"Using Excel: {xlsx_path}"
+                )
+
             else:
-                raise FileNotFoundError(f"Personal Finance file not found as .csv or .xlsx: {personal_finance_path}")
+
+                raise FileNotFoundError(
+                    "Personal Finance dataset not found."
+                )
+
         else:
-            raise FileNotFoundError(f"Personal Finance file not found at: {personal_finance_path}")
-            
-    print(f"Loading personal finance dataset from: {actual_pf_path}")
-    if actual_pf_path.endswith('.xlsx'):
+
+            raise FileNotFoundError(
+                f"Personal Finance dataset not found: "
+                f"{actual_pf_path}"
+            )
+
+    if actual_pf_path.lower().endswith(".xlsx"):
+
         df_pf = pd.read_excel(actual_pf_path)
+
     else:
+
         df_pf = pd.read_csv(actual_pf_path)
-        
-    # Standardize df_pf
-    # Raw columns: Date, Transaction Description, Category, Amount, Type
-    df_pf_std = pd.DataFrame()
-    df_pf_std['Date'] = pd.to_datetime(df_pf['Date'], format='mixed', errors='coerce')
-    df_pf_std['Transaction Description'] = df_pf['Transaction Description'].fillna('')
-    df_pf_std['Category'] = df_pf['Category']
-    df_pf_std['Amount'] = df_pf['Amount']
-    df_pf_std['Type'] = df_pf['Type']  # Already has 'Income' or 'Expense'
-    df_pf_std['Source_Dataset'] = 'Personal Finance Dataset'
-    
-    # Combine datasets
-    combined_df = pd.concat([df_exp_std, df_pf_std], ignore_index=True)
-    
-    # Drop rows where critical fields (Date or Category) are missing
-    initial_len = len(combined_df)
-    combined_df = combined_df.dropna(subset=['Date', 'Category'])
-    if len(combined_df) < initial_len:
-        print(f"Dropped {initial_len - len(combined_df)} rows due to missing Date or Category.")
-        
-    print(f"Data loading complete. Total records: {len(combined_df)}")
-    print(f"  - Records from Expenses Data Set: {len(df_exp_std)}")
-    print(f"  - Records from Personal Finance Dataset: {len(df_pf_std)}")
-    return combined_df
 
-def calculate_average_monthly_cashflow(df):
-    """
-    Calculates the average monthly income and expenses for the user.
-    """
-    print("\n--- Calculating Average Monthly Income and Expenses ---")
-    
-    # Make a copy to avoid SettingWithCopyWarning
-    cashflow_df = df.copy()
-    
-    # Extract Year-Month period for grouping
-    cashflow_df['YearMonth'] = cashflow_df['Date'].dt.to_period('M')
-    
-    # Group by YearMonth and Type, sum the amounts
-    monthly_grouped = cashflow_df.groupby(['YearMonth', 'Type'])['Amount'].sum().unstack(fill_value=0.0)
-    
-    # Ensure both columns exist
-    if 'Income' not in monthly_grouped.columns:
-        monthly_grouped['Income'] = 0.0
-    if 'Expense' not in monthly_grouped.columns:
-        monthly_grouped['Expense'] = 0.0
-        
-    # Calculate the average across all months
-    avg_monthly_income = monthly_grouped['Income'].mean()
-    avg_monthly_expense = monthly_grouped['Expense'].mean()
-    
-    print(f"Analyzed period: {monthly_grouped.index.min()} to {monthly_grouped.index.max()} ({len(monthly_grouped)} months)")
-    print(f"Average Monthly Income:  ${avg_monthly_income:,.2f}")
-    print(f"Average Monthly Expense: ${avg_monthly_expense:,.2f}")
-    print(f"Average Net Cashflow:    ${(avg_monthly_income - avg_monthly_expense):,.2f}")
-    
-    return {
-        'average_monthly_income': avg_monthly_income,
-        'average_monthly_expenses': avg_monthly_expense,
-        'monthly_breakdown': monthly_grouped
-    }
+    pf = pd.DataFrame()
 
-def train_and_export_classifier(df, model_export_path):
-    """
-    Builds a Machine Learning pipeline (TF-IDF + Random Forest Classifier)
-    that takes 'Transaction Description' as input and predicts 'Category'.
-    """
-    print("\n--- Training Category Classification Model ---")
-    
-    # Filter out empty or null descriptions because TF-IDF requires textual features
-    # Note: Expenses Data Set has many null descriptions. We drop them for classifier training
-    ml_df = df[df['Transaction Description'].str.strip() != ''].copy()
-    print(f"Training on {len(ml_df)} records with valid descriptions (out of {len(df)} total).")
-    
-    X = ml_df['Transaction Description']
-    y = ml_df['Category']
-    
-    # Split into train and test sets for evaluation
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
-    
-    # Build pipeline: TF-IDF Vectorizer followed by Random Forest Classifier
-    pipeline = Pipeline([
-        ('tfidf', TfidfVectorizer(
-            ngram_range=(1, 2),  # Use both unigrams and bigrams
-            stop_words='english',
-            min_df=1,
-            lowercase=True
-        )),
-        ('classifier', RandomForestClassifier(
-            n_estimators=150,
-            random_state=42,
-            class_weight='balanced'  # Handle class imbalance
-        ))
+    pf["Transaction Description"] = (
+        df_pf["Transaction Description"]
+        .fillna("")
+        .astype(str)
+    )
+
+    pf["Category"] = (
+        df_pf["Category"]
+        .apply(standardize_category)
+    )
+
+    frames.append(pf)
+
+    print(f"Personal Finance Dataset Records: {len(pf)}")
+
+    # --------------------------------------------------------
+    # COMBINE
+    # --------------------------------------------------------
+
+    combined = pd.concat(
+        frames,
+        ignore_index=True
+    )
+
+    combined["Transaction Description"] = (
+        combined["Transaction Description"]
+        .apply(clean_text)
+    )
+
+    combined = combined[
+        combined["Transaction Description"].str.len() >= 3
+    ].copy()
+
+    combined = combined.dropna(
+        subset=["Category"]
+    )
+
+    combined = combined.drop_duplicates(
+        subset=[
+            "Transaction Description",
+            "Category"
+        ]
+    )
+
+    print(
+        f"Valid Dataset Records After Cleaning: "
+        f"{len(combined)}"
+    )
+
+    print("\nCategory Distribution:")
+
+    print(
+        combined["Category"]
+        .value_counts()
+        .to_string()
+    )
+
+    return combined
+
+
+# ============================================================
+# ADD MANUAL EXAMPLES
+# ============================================================
+
+def add_manual_training_examples(df):
+
+    rows = []
+
+    # Repeat curated examples to give strong,
+    # clear signals for common financial transactions.
+
+    repeat_count = 12
+
+    for category, descriptions in MANUAL_EXAMPLES.items():
+
+        for description in descriptions:
+
+            cleaned = clean_text(description)
+
+            for _ in range(repeat_count):
+
+                rows.append({
+                    "Transaction Description": cleaned,
+                    "Category": category,
+                })
+
+    manual_df = pd.DataFrame(rows)
+
+    result = pd.concat(
+        [df, manual_df],
+        ignore_index=True
+    )
+
+    print(
+        f"\nAdded {len(manual_df)} curated training records."
+    )
+
+    print(
+        f"Final Training Dataset Size: {len(result)}"
+    )
+
+    return result
+
+
+# ============================================================
+# MODEL
+# ============================================================
+
+def create_model():
+
+    return Pipeline([
+
+        (
+            "tfidf",
+
+            TfidfVectorizer(
+
+                ngram_range=(1, 2),
+
+                lowercase=True,
+
+                sublinear_tf=True,
+
+                min_df=1,
+
+                max_df=0.98,
+
+                max_features=15000,
+            )
+        ),
+
+        (
+            "classifier",
+
+            LogisticRegression(
+
+                max_iter=3000,
+
+                class_weight="balanced",
+
+                solver="liblinear",
+
+                random_state=42,
+            )
+        ),
     ])
-    
-    # Fit the pipeline
-    print("Fitting the machine learning pipeline...")
-    pipeline.fit(X_train, y_train)
-    
-    # Evaluate model
-    y_pred = pipeline.predict(X_test)
-    accuracy = accuracy_score(y_test, y_pred)
-    print(f"Validation Accuracy: {accuracy:.4f}")
+
+
+# ============================================================
+# TRAIN MODEL
+# ============================================================
+
+def train_and_export_classifier(
+    df,
+    model_export_path
+):
+
+    print("\n--- Training Expense Categorization Model ---")
+
+    training_df = add_manual_training_examples(df)
+
+    X = training_df["Transaction Description"]
+
+    y = training_df["Category"]
+
+    class_counts = y.value_counts()
+
+    valid_classes = class_counts[
+        class_counts >= 2
+    ].index
+
+    training_df = training_df[
+        training_df["Category"].isin(valid_classes)
+    ].copy()
+
+    X = training_df["Transaction Description"]
+
+    y = training_df["Category"]
+
+    X_train, X_test, y_train, y_test = (
+        train_test_split(
+
+            X,
+
+            y,
+
+            test_size=0.20,
+
+            random_state=42,
+
+            stratify=y,
+        )
+    )
+
+    model = create_model()
+
+    print(
+        f"Training on {len(X_train)} records."
+    )
+
+    print(
+        f"Validating on {len(X_test)} records."
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    accuracy = accuracy_score(
+        y_test,
+        predictions
+    )
+
+    print("\n===================================")
+
+    print(
+        f"VALIDATION ACCURACY: {accuracy:.4f}"
+    )
+
+    print("===================================")
+
     print("\nClassification Report:")
-    print(classification_report(y_test, y_pred, zero_division=0))
-    
-    # Fit on all available non-empty descriptions before exporting
-    print("Retraining model on all available non-empty descriptions...")
-    pipeline.fit(X, y)
-    
-    # Export model to .pkl file
-    print(f"Exporting trained model pipeline to: {model_export_path}")
-    with open(model_export_path, 'wb') as f:
-        pickle.dump(pipeline, f)
-        
-    print("Model export complete!")
-    return pipeline
+
+    print(
+        classification_report(
+            y_test,
+            predictions,
+            zero_division=0
+        )
+    )
+
+    # Retrain using all available records.
+
+    print(
+        "\nRetraining final model "
+        "using complete dataset..."
+    )
+
+    final_model = create_model()
+
+    final_model.fit(X, y)
+
+    with open(model_export_path, "wb") as file:
+
+        pickle.dump(
+            final_model,
+            file
+        )
+
+    print(
+        f"\nModel successfully exported to:\n"
+        f"{model_export_path}"
+    )
+
+    return final_model
+
+
+# ============================================================
+# VERIFY MODEL
+# ============================================================
 
 def verify_exported_model(model_path):
-    """
-    Loads the exported model and tests it with sample transaction descriptions.
-    """
-    print("\n--- Verifying Exported Model Inference ---")
-    if not os.path.exists(model_path):
-        print("Exported model file not found!")
-        return
-        
-    with open(model_path, 'rb') as f:
-        loaded_model = pickle.load(f)
-        
-    # Sample descriptions to test
-    sample_descriptions = [
-        "Rent payment for July",
-        "Coffee at Starbucks",
-        "Uber ride to airport",
-        "Salary payroll deposit",
-        "Amazon purchase electronics",
-        "Monthly electricity bill",
-        "Flight ticket to Paris"
-    ]
-    
-    print("Testing loaded model with sample descriptions:")
-    for desc in sample_descriptions:
-        pred_category = loaded_model.predict([desc])[0]
-        # Get prediction probabilities
-        probs = loaded_model.predict_proba([desc])[0]
-        max_prob = np.max(probs)
-        print(f"  Description: '{desc}' -> Predicted Category: '{pred_category}' (Confidence: {max_prob:.2%})")
 
-if __name__ == '__main__':
-    # File paths (defaulting to the root directory)
-    EXPENSES_CSV = 'Expenses Data Set.csv'
-    PERSONAL_FINANCE_DATA = 'Personal_Finance_Dataset.csv'
-    MODEL_PATH = 'expense_categorizer_model.pkl'
-    
-    # Resolve relative paths in case of script execution locations
-    base_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in locals() else os.getcwd()
-    
-    expenses_path = os.path.join(base_dir, EXPENSES_CSV)
-    personal_finance_path = os.path.join(base_dir, PERSONAL_FINANCE_DATA)
-    model_export_path = os.path.join(base_dir, MODEL_PATH)
-    
+    print("\n--- Verifying Model Predictions ---")
+
+    with open(model_path, "rb") as file:
+
+        model = pickle.load(file)
+
+    tests = [
+
+        "Paid 250 SAR for restaurant",
+
+        "Coffee at Starbucks",
+
+        "Uber ride to airport",
+
+        "Rent payment for July",
+
+        "Monthly electricity bill",
+
+        "Salary payroll deposit",
+
+        "Amazon purchase electronics",
+
+        "Doctor appointment at hospital",
+
+        "Netflix monthly subscription",
+
+        "Bought stocks for investment",
+
+        "Flight ticket to Paris",
+
+        "Paid STC internet bill",
+    ]
+
+    correct_expectations = [
+
+        "Food & Dining",
+
+        "Food & Dining",
+
+        "Travel & Transport",
+
+        "Rent & Housing",
+
+        "Utilities",
+
+        "Salary",
+
+        "Shopping",
+
+        "Health & Fitness",
+
+        "Entertainment",
+
+        "Investment",
+
+        "Travel & Transport",
+
+        "Utilities",
+    ]
+
+    correct_count = 0
+
+    print()
+
+    for description, expected in zip(
+        tests,
+        correct_expectations
+    ):
+
+        cleaned_description = clean_text(description)
+
+        prediction = model.predict(
+            [cleaned_description]
+        )[0]
+
+        probabilities = model.predict_proba(
+            [cleaned_description]
+        )[0]
+
+        confidence = float(
+            np.max(probabilities)
+        )
+
+        is_correct = prediction == expected
+
+        if is_correct:
+            correct_count += 1
+
+        status = "PASS" if is_correct else "FAIL"
+
+        print(
+            f"[{status}] "
+            f"{description}"
+        )
+
+        print(
+            f"       Expected:   {expected}"
+        )
+
+        print(
+            f"       Prediction: {prediction}"
+        )
+
+        print(
+            f"       Confidence: {confidence:.2%}"
+        )
+
+    test_accuracy = (
+        correct_count / len(tests)
+    )
+
+    print("\n===================================")
+
+    print(
+        f"SAMPLE TEST ACCURACY: "
+        f"{correct_count}/{len(tests)} "
+        f"({test_accuracy:.2%})"
+    )
+
+    print("===================================")
+
+
+# ============================================================
+# MAIN
+# ============================================================
+
+if __name__ == "__main__":
+
+    EXPENSES_CSV = (
+        "Expenses Data Set.csv"
+    )
+
+    PERSONAL_FINANCE_DATA = (
+        "Personal_Finance_Dataset.csv"
+    )
+
+    MODEL_PATH = (
+        "expense_categorizer_model.pkl"
+    )
+
+    base_dir = os.path.dirname(
+        os.path.abspath(__file__)
+    )
+
+    expenses_path = os.path.join(
+        base_dir,
+        EXPENSES_CSV
+    )
+
+    personal_finance_path = os.path.join(
+        base_dir,
+        PERSONAL_FINANCE_DATA
+    )
+
+    model_export_path = os.path.join(
+        base_dir,
+        MODEL_PATH
+    )
+
     try:
-        # 1. Load and Standardize Data
-        combined_df = load_and_standardize_data(expenses_path, personal_finance_path)
-        
-        # 2. Calculate average monthly income and expenses
-        cashflow_metrics = calculate_average_monthly_cashflow(combined_df)
-        
-        # 3. Train ML Model and Export as .pkl
-        model = train_and_export_classifier(combined_df, model_export_path)
-        
-        # 4. Verify model inference
-        verify_exported_model(model_export_path)
-        
-        print("\n=== Success! The script ran to completion. ===")
-        
-    except Exception as e:
-        print(f"\n[ERROR] An error occurred during execution: {e}")
+
+        # 1. Load datasets.
+
+        combined_df = (
+            load_and_standardize_data(
+                expenses_path,
+                personal_finance_path
+            )
+        )
+
+        # 2. Train and export model.
+
+        train_and_export_classifier(
+            combined_df,
+            model_export_path
+        )
+
+        # 3. Verify model.
+
+        verify_exported_model(
+            model_export_path
+        )
+
+        print(
+            "\n=== SUCCESS: "
+            "Expense Categorization Model "
+            "Training Completed ==="
+        )
+
+    except Exception as error:
+
+        print(
+            f"\n[ERROR] {error}"
+        )
+
         import traceback
+
         traceback.print_exc()

@@ -64,6 +64,21 @@ function App() {
     net: 2800,
   });
 
+  const [loanForm, setLoanForm] = useState({
+  amounts: "50000,75000,100000",
+  durations: "36,48,60",
+  interestRate: 5,
+  purpose: "general",
+});
+
+const [loanComparison, setLoanComparison] = useState(null);
+const [loanLoading, setLoanLoading] = useState(false);
+
+// --- INVESTMENT ANALYSIS STATE ---
+const [investmentResult, setInvestmentResult] = useState(null);
+const [investmentLoading, setInvestmentLoading] = useState(false);
+const [investmentError, setInvestmentError] = useState('');
+
   // Health Score: circular progress gauge score (0-100 state variable)
   const [healthScore, setHealthScore] = useState(95);
   const [defaultProbability, setDefaultProbability] = useState(0.05);
@@ -109,6 +124,7 @@ function App() {
   });
 
   // --- BUDGET TAB STATE VARIABLES ---
+  const [aiBudget, setAiBudget] = useState(null);
   const [budgets, setBudgets] = useState([
     { category: 'Rent', allocated: 4000, spent: 3500 },
     { category: 'Food', allocated: 2000, spent: 1850 },
@@ -174,88 +190,147 @@ function App() {
   // --- HANDLERS ---
   
   // View 1: Handle onboarding registration form submission
-  const handleOnboardSubmit = (e) => {
-    e.preventDefault();
-    if (!formData.name.trim() || !formData.age || !formData.income || !formData.debt) return;
+ const handleOnboardSubmit = async (e) => {
+  e.preventDefault();
 
-    setOnboardLoading(true);
+  if (
+    !formData.name.trim() ||
+    !formData.age ||
+    !formData.income ||
+    !formData.debt
+  ) {
+    return;
+  }
 
+  setOnboardLoading(true);
+
+  try {
     const profileData = {
       name: formData.name,
-      age: parseInt(formData.age, 10) || 28,
-      income: parseFloat(formData.income) || 120000,
-      debt: parseFloat(formData.debt) || 60000,
+      age: parseInt(formData.age, 10),
+      income: parseFloat(formData.income),
+      debt: parseFloat(formData.debt),
       education: formData.education || "Bachelor's",
       city: formData.city || "Riyadh",
     };
 
-    setUserProfile(profileData);
-    setSimulateIncome(Math.round(profileData.income / 12).toString());
+    // =====================================================
+    // SEND REAL DATA TO FASTAPI BACKEND
+    // =====================================================
 
-    // Initialize liabilities and cashflow states instantly with local fallbacks
+    const onboardingResult = await apiService.onboardUser({
+      age: profileData.age,
+      annualIncome: profileData.income,
+      totalDebt: profileData.debt,
+      educationLevel: profileData.education,
+      location: profileData.city,
+    });
+
+    console.log("REAL ONBOARDING RESULT:", onboardingResult);
+
+    setAiBudget(onboardingResult.recommended_monthly_budget);
+
+    const recommendedBudget = onboardingResult.recommended_monthly_budget;
+
+setBudgets([
+  {
+    category: 'Essentials',
+    allocated: Math.round(recommendedBudget.essentials_limit_50),
+    spent: 0,
+  },
+  {
+    category: 'Wants',
+    allocated: Math.round(recommendedBudget.wants_limit_30),
+    spent: 0,
+  },
+  {
+    category: 'Savings',
+    allocated: Math.round(recommendedBudget.savings_limit_20),
+    spent: 0,
+  },
+]);
+
+    // =====================================================
+    // SAVE USER PROFILE
+    // =====================================================
+
+    setUserProfile(profileData);
+
+    // =====================================================
+    // UPDATE ML RESULTS
+    // =====================================================
+
+    setHealthScore(
+      Math.round(onboardingResult.financial_health_score)
+    );
+
+    setDefaultProbability(
+      onboardingResult.default_probability
+    );
+
+    setCreditClass(
+      onboardingResult.credit_bracket
+    );
+
+    // =====================================================
+    // UPDATE LIABILITIES
+    // =====================================================
+
     setLiabilities({
       totalDebt: profileData.debt,
-      monthlyPayment: Math.round(profileData.debt * 0.025), // Estimate monthly repayment (2.5%)
+
+      monthlyPayment: Math.round(
+        profileData.debt * 0.025
+      ),
     });
 
-    const mIncome = profileData.income / 12;
-    const mExpenses = 7200; // Sensible default
+    // =====================================================
+    // UPDATE CASHFLOW
+    // =====================================================
+
+    const monthlyIncome =
+      onboardingResult
+        .recommended_monthly_budget
+        .monthly_net_income;
+
+    const benchmarkSpending =
+      onboardingResult
+        .socio_economic_profile
+        .benchmark_spending;
+
     setCashflow({
-      income: Math.round(mIncome),
-      expenses: Math.round(mExpenses),
-      net: Math.round(mIncome - mExpenses),
+      income: Math.round(monthlyIncome),
+
+      expenses: Math.round(benchmarkSpending),
+
+      net: Math.round(
+        monthlyIncome - benchmarkSpending
+      ),
     });
 
-    // Run parallel background fetches only if live mode is active!
-    if (isLiveMode) {
-      Promise.all([
-        apiService.getRiskScore({
-          age: profileData.age,
-          income: profileData.income,
-          debt: profileData.debt
-        }),
-        apiService.getBenchmark({
-          age: profileData.age,
-          education: profileData.education,
-          location: profileData.city
-        })
-      ]).then(([riskData, benchmarkData]) => {
-        if (riskData) {
-          const score = Math.max(10, Math.min(100, Math.round((1 - riskData.default_probability) * 100)));
-          setHealthScore(score);
-          setDefaultProbability(riskData.default_probability);
-          setCreditClass(riskData.credit_score);
-        }
-        if (benchmarkData) {
-          const mExpensesRef = benchmarkData.benchmark_spending || 7200;
-          setCashflow({
-            income: Math.round(mIncome),
-            expenses: Math.round(mExpensesRef),
-            net: Math.round(mIncome - mExpensesRef),
-          });
-        }
-      }).catch(err => {
-        console.warn("Background onboarding fetches failed:", err);
-      });
-    } else {
-      // Offline local risk score update immediately based on onboarding parameters
-      const dti = profileData.income > 0 ? (profileData.debt / profileData.income) : 0.15;
-      let defProb = 0.05;
-      if (dti > 0.4) defProb += 0.25;
-      else if (dti > 0.2) defProb += 0.1;
-      if (profileData.income < 50000) defProb += 0.15;
-      if (profileData.age > 60 || profileData.age < 22) defProb += 0.05;
-      defProb = Math.max(0.01, Math.min(0.95, defProb));
-      const score = Math.max(10, Math.min(100, Math.round((1 - defProb) * 100)));
-      setHealthScore(score);
-      setDefaultProbability(defProb);
-      setCreditClass(defProb > 0.25 ? 'Low' : (defProb > 0.08 ? 'Average' : 'High'));
-    }
+    // =====================================================
+    // UPDATE BENCHMARK DATA
+    // =====================================================
 
-    // Transition instantly to the dashboard view
+   
+
+    // =====================================================
+    // MOVE TO DASHBOARD ONLY AFTER SUCCESS
+    // =====================================================
+
+    setCurrentView("dashboard");
+
+  } catch (error) {
+    console.error("Onboarding failed:", error);
+
+    alert(
+      `Could not create financial profile.\n${error.message}`
+    );
+
+  } finally {
     setOnboardLoading(false);
-    setCurrentView('dashboard');
-  };
+  }
+};
 
   // View 2: Home Tab -> Slider Adjustments
   const handleSliderAgeChange = (e) => {
@@ -402,69 +477,96 @@ function App() {
     });
     setActiveModal(null);
   };
+// View: Invest -> Investment Suitability Analysis
+const handleAnalyzeInvestment = async () => {
+  setInvestmentLoading(true);
+  setInvestmentError('');
+  setInvestmentResult(null);
 
-  // View 2: Data Coach -> Smart Expense Tracker
-  const handleAddExpense = async (e) => {
-    e.preventDefault();
-    if (!expenseText.trim()) return;
-
-    setExpenseLoading(true);
-    setExpenseResult(null);
-
-    const runCategorize = async () => {
-      try {
-        let result;
-        if (isLiveMode) {
-          result = await apiService.categorize(expenseText);
-        } else {
-          const desc = expenseText.toLowerCase();
-          let category = 'Other';
-          let confidence = 0.72;
-          if (desc.includes('coffee') || desc.includes('starbucks') || desc.includes('food') || desc.includes('al-baik') || desc.includes('lunch')) {
-            category = 'Food & Dining';
-            confidence = 0.95;
-          } else if (desc.includes('uber') || desc.includes('taxi') || desc.includes('transport')) {
-            category = 'Travel & Transport';
-            confidence = 0.92;
-          } else if (desc.includes('rent') || desc.includes('apartment')) {
-            category = 'Rent & Housing';
-            confidence = 0.98;
-          } else if (desc.includes('stc') || desc.includes('internet') || desc.includes('bill')) {
-            category = 'Utilities';
-            confidence = 0.97;
-          }
-          result = { category, confidence };
-        }
-        
-        setExpenseResult(result);
-
-        const regex = /(\d+)\s*(?:sar|riyal|usd|\$)?/i;
-        const match = expenseText.match(regex);
-        const amount = match ? parseFloat(match[1]) : 50;
-
-        const newTransaction = {
-          id: Date.now(),
-          description: expenseText,
-          amount: amount,
-          category: result.category,
-          type: 'Expense'
-        };
-
-        setTransactions(prev => [newTransaction, ...prev]);
-        setTotalBalance(prev => Math.max(0, prev - amount));
-      } catch (err) {
-        console.error('Error adding transaction:', err);
-      } finally {
-        setExpenseLoading(false);
-      }
+  try {
+    const profileData = {
+      monthly_income: Number(cashflow.income),
+      monthly_expenses: Number(cashflow.expenses),
+      current_savings: Number(totalBalance),
+      current_debt: Number(userProfile.debt),
+      monthly_debt_payments: 1500,
+      credit_score: 720,
+      age: Number(userProfile.age),
+      financial_health_score: Number(healthScore),
     };
 
-    if (isLiveMode) {
-      setTimeout(runCategorize, 800);
-    } else {
-      runCategorize();
-    }
-  };
+    const response = await apiService.analyzeInvestment(profileData);
+
+    setInvestmentResult(response.result);
+
+    console.log('Investment Analysis Result:', response.result);
+  } catch (error) {
+    console.error('Investment analysis failed:', error);
+    setInvestmentError(error.message || 'Could not analyze investment.');
+  } finally {
+    setInvestmentLoading(false);
+  }
+};
+ // View 2: Smart Expense Tracker
+const handleAddExpense = async (e) => {
+  e.preventDefault();
+
+  if (!expenseText.trim()) return;
+
+  setExpenseLoading(true);
+  setExpenseResult(null);
+
+  try {
+    // Send description to real AI Expense Categorizer
+    const result = await apiService.categorize(expenseText);
+
+    console.log("REAL CATEGORIZATION RESULT:", result);
+
+    setExpenseResult(result);
+
+    // Extract amount from text
+    const regex = /(\d+(?:\.\d+)?)\s*(?:sar|riyal|usd|\$)?/i;
+    const match = expenseText.match(regex);
+
+    const amount = match ? parseFloat(match[1]) : 0;
+
+    const newTransaction = {
+      id: Date.now(),
+      description: expenseText,
+      amount: amount,
+      category: result.category,
+      confidence: result.confidence,
+      type: "Expense",
+    };
+
+    // Add transaction
+    setTransactions((prev) => [
+      newTransaction,
+      ...prev,
+    ]);
+
+    // Update balance
+    setTotalBalance((prev) =>
+      Math.max(0, prev - amount)
+    );
+
+    // Show result
+    setExpenseResult({
+      ...result,
+      amount,
+    });
+
+  } catch (error) {
+    console.error("Expense categorization failed:", error);
+
+    alert(
+      `Could not categorize expense.\n${error.message}`
+    );
+
+  } finally {
+    setExpenseLoading(false);
+  }
+};
 
   // View 2: Data Coach -> AI Debt Simulator
   const handleSimulateDebt = (e) => {
@@ -576,6 +678,52 @@ function App() {
   const radialColor = healthScore >= 80 ? '#10B981' : (healthScore >= 55 ? '#EAB308' : '#EF4444');
   const healthLabel = healthScore >= 80 ? 'Healthy' : (healthScore >= 55 ? 'Caution' : 'Critical');
   const healthLabelColor = healthScore >= 80 ? 'text-brand-green' : (healthScore >= 55 ? 'text-yellow-500' : 'text-red-500');
+
+  const handleCompareLoans = async () => {
+  try {
+    setLoanLoading(true);
+
+    const result = await apiService.compareLoanScenarios({
+      profile: {
+        monthly_income: userProfile.income / 12,
+        monthly_expenses: cashflow.expenses,
+        current_savings: Math.max(totalBalance, 0),
+        current_debt: userProfile.debt,
+        monthly_debt_payments: 1500,
+        credit_score:
+          creditClass === "High" ? 750 :
+          creditClass === "Average" ? 650 : 550,
+        age: userProfile.age,
+        home_ownership: 1,
+        dependents: 0,
+      },
+
+      amounts: loanForm.amounts
+        .split(",")
+        .map(Number)
+        .filter((n) => n > 0),
+
+      durations_months: loanForm.durations
+        .split(",")
+        .map(Number)
+        .filter((n) => n > 0),
+
+      interest_rate: Number(loanForm.interestRate),
+      decision_purpose: loanForm.purpose,
+      asset_retention_rate: 0.85,
+      comparison_horizon_months: 12,
+      near_optimal_threshold: 2,
+      max_near_optimal_alternatives: 3,
+    });
+
+    setLoanComparison(result);
+  } catch (error) {
+    console.error(error);
+    alert("Could not compare loan scenarios.");
+  } finally {
+    setLoanLoading(false);
+  }
+};
 
   // --- RENDER VIEW 1: ONBOARDING ---
   if (currentView === 'onboarding') {
@@ -1044,6 +1192,78 @@ function App() {
                 </div>
               </div>
 
+              {/* Smart Expense Tracker */}
+<div className="glass-card p-6 rounded-3xl">
+  <div className="flex items-center justify-between mb-5">
+    <div>
+      <h3 className="text-lg font-bold font-display text-white">
+        Smart Expense Tracker
+      </h3>
+
+      <p className="text-xs text-brand-gray mt-1">
+        Describe an expense and let the AI model categorize it automatically.
+      </p>
+    </div>
+
+    <BrainCircuit className="w-5 h-5 text-brand-cyan" />
+  </div>
+
+  <form
+    onSubmit={handleAddExpense}
+    className="space-y-4"
+  >
+    <input
+      type="text"
+      value={expenseText}
+      onChange={(e) => setExpenseText(e.target.value)}
+      placeholder="Example: Paid 250 SAR for restaurant"
+      className="w-full px-4 py-3 bg-[#0E1326] border border-white/5 rounded-xl text-white text-sm focus:outline-none focus:border-brand-cyan"
+    />
+
+    <button
+      type="submit"
+      disabled={expenseLoading}
+      className="w-full py-3 bg-gradient-to-r from-brand-cyan to-brand-green text-[#0E1326] text-sm font-bold rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+    >
+      {expenseLoading ? (
+        <>
+          <RefreshCw className="w-4 h-4 animate-spin" />
+          Analyzing Expense...
+        </>
+      ) : (
+        <>
+          <BrainCircuit className="w-4 h-4" />
+          Analyze & Add Expense
+        </>
+      )}
+    </button>
+  </form>
+
+  {expenseResult && (
+    <div className="mt-5 grid grid-cols-2 gap-4">
+      <div className="bg-white/[0.03] p-4 rounded-2xl text-center">
+        <span className="text-[10px] uppercase text-brand-gray">
+          AI Category
+        </span>
+
+        <div className="text-lg font-bold text-brand-cyan mt-1">
+          {expenseResult.category}
+        </div>
+      </div>
+
+      <div className="bg-white/[0.03] p-4 rounded-2xl text-center">
+        <span className="text-[10px] uppercase text-brand-gray">
+          Confidence
+        </span>
+
+        <div className="text-lg font-bold text-brand-green mt-1">
+          {Math.round(Number(expenseResult.confidence) * 100)}%
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+
               {/* Active Debts Card */}
               <div className="lg:col-span-1 glass-card p-6 rounded-2xl flex flex-col justify-between min-h-[220px]">
                 <div className="border-b border-[#26262D] pb-3 flex justify-between items-center">
@@ -1080,6 +1300,241 @@ function App() {
 
           </div>
         )}
+
+        {/* Invest Tab Layout */}
+{activeTab === 'Invest' && (
+  <div className="p-8 space-y-6 flex-1 flex flex-col max-w-4xl mx-auto w-full">
+
+    {/* Header */}
+    <div className="flex justify-between items-center border-b border-white/5 pb-4">
+      <div>
+        <h3 className="text-xl font-bold font-display text-white">
+          AI Investment Suitability
+        </h3>
+
+        <p className="text-xs text-brand-gray mt-1">
+          Analyze your financial profile and receive a personalized investment strategy.
+        </p>
+      </div>
+
+      <span className="text-[10px] text-brand-gray bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+        AI Decision Engine
+      </span>
+    </div>
+
+
+    {/* Analysis Card */}
+    <div className="glass-card p-6 rounded-3xl space-y-5">
+
+      <div>
+        <h4 className="text-white font-bold text-lg">
+          Investment Profile Analysis
+        </h4>
+
+        <p className="text-xs text-brand-gray mt-1">
+          The AI engine evaluates your income, expenses, savings,
+          debt, credit score, age, and financial health.
+        </p>
+      </div>
+
+
+      {/* Financial Summary */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+
+        <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+          <p className="text-[10px] text-brand-gray uppercase">
+            Monthly Income
+          </p>
+
+          <p className="text-white font-bold mt-1">
+            SAR {cashflow.income.toLocaleString()}
+          </p>
+        </div>
+
+
+        <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+          <p className="text-[10px] text-brand-gray uppercase">
+            Monthly Expenses
+          </p>
+
+          <p className="text-white font-bold mt-1">
+            SAR {cashflow.expenses.toLocaleString()}
+          </p>
+        </div>
+
+
+        <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+          <p className="text-[10px] text-brand-gray uppercase">
+            Current Savings
+          </p>
+
+          <p className="text-white font-bold mt-1">
+            SAR {totalBalance.toLocaleString()}
+          </p>
+        </div>
+
+
+        <div className="bg-white/5 border border-white/5 rounded-xl p-4">
+          <p className="text-[10px] text-brand-gray uppercase">
+            Financial Health
+          </p>
+
+          <p className="text-brand-green font-bold mt-1">
+            {healthScore}/100
+          </p>
+        </div>
+
+      </div>
+
+
+      {/* Analyze Button */}
+      <button
+        onClick={handleAnalyzeInvestment}
+        disabled={investmentLoading}
+        className="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-brand-cyan to-brand-green text-[#0E1326] disabled:opacity-50"
+      >
+        {investmentLoading
+          ? 'Analyzing Investment Profile...'
+          : 'Analyze Investment Suitability'}
+      </button>
+
+
+      {/* Error */}
+      {investmentError && (
+        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 text-sm text-red-400">
+          {investmentError}
+        </div>
+      )}
+
+    </div>
+
+
+    {/* AI RESULT */}
+    {investmentResult && (
+      <div className="glass-card p-6 rounded-3xl space-y-6">
+
+        <div className="flex justify-between items-center">
+
+          <div>
+            <p className="text-[10px] text-brand-gray uppercase tracking-wider">
+              AI Investment Decision
+            </p>
+
+            <h4 className="text-xl text-white font-bold mt-1">
+              {investmentResult.risk_profile} Investor
+            </h4>
+          </div>
+
+
+          <div className="text-right">
+            <p className="text-[10px] text-brand-gray uppercase">
+              Suitability Score
+            </p>
+
+            <p className="text-3xl font-bold text-brand-cyan">
+              {investmentResult.suitability_score}
+            </p>
+          </div>
+
+        </div>
+
+
+        {/* Recommendation */}
+        <div className="bg-white/5 border border-white/5 rounded-xl p-5">
+
+          <p className="text-xs text-brand-gray uppercase mb-2">
+            AI Recommendation
+          </p>
+
+          <p className="text-sm text-white leading-relaxed">
+            {investmentResult.recommendation}
+          </p>
+
+        </div>
+
+
+        {/* Recommended Investment */}
+        <div className="grid grid-cols-2 gap-4">
+
+          <div className="bg-white/5 border border-white/5 rounded-xl p-5">
+
+            <p className="text-xs text-brand-gray">
+              Recommended Monthly Investment
+            </p>
+
+            <p className="text-2xl font-bold text-brand-green mt-2">
+              SAR {Math.max(0, investmentResult.recommended_monthly_investment || 0).toLocaleString()}
+            </p>
+
+          </div>
+
+
+          <div className="bg-white/5 border border-white/5 rounded-xl p-5">
+
+            <p className="text-xs text-brand-gray">
+              Investment Rate
+            </p>
+
+            <p className="text-2xl font-bold text-brand-cyan mt-2">
+              {(investmentResult.investment_rate * 100).toFixed(0)}%
+            </p>
+
+          </div>
+
+        </div>
+
+
+        {/* Asset Allocation */}
+        <div>
+
+          <h4 className="text-white font-bold mb-4">
+            Recommended Asset Allocation
+          </h4>
+
+
+          <div className="space-y-4">
+
+            {Object.entries(investmentResult.asset_allocation || {}).map(
+              ([asset, percentage]) => (
+
+                <div key={asset}>
+
+                  <div className="flex justify-between text-xs mb-1">
+
+                    <span className="text-brand-gray capitalize">
+                      {asset.replaceAll('_', ' ')}
+                    </span>
+
+                    <span className="text-white font-bold">
+                      {percentage}%
+                    </span>
+
+                  </div>
+
+
+                  <div className="w-full h-2 bg-[#0E1326] rounded-full overflow-hidden">
+
+                    <div
+                      className="h-full bg-gradient-to-r from-brand-cyan to-brand-green rounded-full"
+                      style={{ width: `${percentage}%` }}
+                    />
+
+                  </div>
+
+                </div>
+
+              )
+            )}
+
+          </div>
+
+        </div>
+
+      </div>
+    )}
+
+  </div>
+)}
 
         {/* Budget Tab Layout */}
         {activeTab === 'Budget' && (
@@ -1237,25 +1692,254 @@ function App() {
           </div>
         )}
 
-        {/* Secondary blank navigations (excluding Home & Budget) */}
-        {activeTab !== 'Home' && activeTab !== 'Budget' && (
-          <div className="p-8 space-y-6 flex-1 flex flex-col justify-center items-center text-center max-w-lg mx-auto">
-            <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">
-              <Sparkles className="w-8 h-8 text-brand-cyan animate-pulse" />
+        {/* Debt Manager Tab Layout */}
+        {activeTab === 'Debt Manager' && (
+          <div className="p-8 space-y-6 flex-1 max-w-6xl mx-auto w-full">
+            <div className="border-b border-white/5 pb-4">
+              <h3 className="text-xl font-bold font-display text-white">AI Debt Manager</h3>
+              <p className="text-xs text-brand-gray mt-1">Compare multiple loan amounts and durations using the profile-aware decision engine.</p>
             </div>
-            <h3 className="text-xl font-bold font-display text-white">{activeTab} View</h3>
-            <p className="text-sm text-brand-gray">
-              This module represents the full <strong>{activeTab}</strong> page of your Financial Digital Twin.
-              Currently, the Home tab handles all demographic twin controllers, loan simulations, and category NLP predictions.
-            </p>
-            <button 
-              onClick={() => setActiveTab('Home')}
-              className="mt-4 px-5 py-2 bg-brand-cyan hover:bg-[#00B4D8] text-[#0E1326] text-xs font-bold rounded-lg transition"
-            >
-              Return to Dashboard Home
-            </button>
+
+            <div className="glass-card p-6 rounded-3xl space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div><label className="text-xs text-brand-gray block mb-1">Loan Amounts (comma separated)</label><input value={loanForm.amounts} onChange={(e) => setLoanForm(p => ({...p, amounts:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
+                <div><label className="text-xs text-brand-gray block mb-1">Durations in Months</label><input value={loanForm.durations} onChange={(e) => setLoanForm(p => ({...p, durations:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
+                <div><label className="text-xs text-brand-gray block mb-1">Interest Rate (%)</label><input type="number" step="0.1" min="0" value={loanForm.interestRate} onChange={(e) => setLoanForm(p => ({...p, interestRate:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
+                <div><label className="text-xs text-brand-gray block mb-1">Purpose</label><select value={loanForm.purpose} onChange={(e) => setLoanForm(p => ({...p, purpose:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan"><option value="general">General</option><option value="car">Car</option><option value="home">Home</option><option value="education">Education</option><option value="business">Business</option></select></div>
+              </div>
+              <button onClick={handleCompareLoans} disabled={loanLoading} className="w-full py-3 bg-gradient-to-r from-brand-cyan to-brand-green text-[#0E1326] text-sm font-bold rounded-xl disabled:opacity-50 flex items-center justify-center gap-2">
+                {loanLoading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Comparing Scenarios...</> : <><BrainCircuit className="w-4 h-4" /> Compare Loan Scenarios</>}
+              </button>
+            </div>
+
+            {loanComparison && (() => {
+  const result = loanComparison.result || loanComparison;
+
+  const best =
+    result.best_scenario ||
+    result.bestScenario ||
+    result.best;
+
+  const alternatives =
+    result.near_optimal_alternatives ||
+    result.nearOptimalAlternatives ||
+    [];
+
+  const tradeoffs =
+    result.trade_off_summary ||
+    result.tradeOffSummary ||
+    [];
+
+  if (!best) {
+    return (
+      <div className="glass-card p-6 rounded-3xl text-sm text-brand-gray">
+        The API returned results, but no best scenario was found.
+      </div>
+    );
+  }
+              return <div className="space-y-6">
+                <div className="glass-card p-6 rounded-3xl border border-brand-green/20">
+                  <div className="flex flex-wrap justify-between gap-4 border-b border-white/5 pb-4 mb-5"><div><span className="text-[10px] uppercase tracking-wider text-brand-green font-bold">Recommended Scenario</span><h4 className="text-2xl font-extrabold text-white mt-1">SAR {Number(best.decision?.amount ?? 0).toLocaleString()} over {best.decision?.duration_months ?? '-'} months</h4></div><div className="text-right"><span className="text-xs text-brand-gray">Scenario Score</span><div className="text-3xl font-extrabold text-brand-cyan">{best.scenario_score ?? best.base_score ?? '-'}</div></div></div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center"><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Monthly Payment</span><div className="text-lg font-bold text-white">SAR {Number(best.monthly_payment ?? 0).toLocaleString()}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Risk</span><div className="text-lg font-bold text-brand-green">{best.risk_score ?? '-'} {best.risk_level ?? ''}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Stability</span><div className="text-lg font-bold text-white">{best.stability_score ?? '-'}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Total Interest</span><div className="text-lg font-bold text-white">SAR {Number(best.total_interest_cost ?? 0).toLocaleString()}</div></div></div>
+                  {best.recommendation && <p className="text-sm text-brand-gray mt-5">{best.recommendation}</p>}
+                </div>
+                {alternatives.length > 0 && <div className="glass-card p-6 rounded-3xl"><h4 className="text-sm font-bold text-white mb-4">Near-Optimal Alternatives</h4><div className="space-y-3">{alternatives.map((a,i)=><div key={a.scenario_id || i} className="flex flex-wrap justify-between gap-3 bg-white/[0.03] p-4 rounded-2xl text-sm"><span className="font-semibold text-white">#{a.rank ?? i+2} · SAR {Number(a.decision?.amount ?? 0).toLocaleString()} / {a.decision?.duration_months ?? '-'}m</span><span className="text-brand-gray">Score {a.scenario_score ?? '-'} · Risk {a.risk_level ?? '-'} · Payment SAR {Number(a.monthly_payment ?? 0).toLocaleString()}</span></div>)}</div></div>}
+                {tradeoffs.length > 0 && <div className="glass-card p-6 rounded-3xl"><h4 className="text-sm font-bold text-white mb-4">Trade-Off Summary</h4><div className="space-y-2 text-sm text-brand-gray">{tradeoffs.map((t,i)=><p key={i}>• {typeof t === 'string' ? t : JSON.stringify(t)}</p>)}</div></div>}
+              </div>;
+            })()}
           </div>
         )}
+
+        {/* Profile Tab Layout */}
+{activeTab === 'Profile' && (
+  <div className="p-8 space-y-6 flex-1 max-w-5xl mx-auto w-full">
+
+    <div className="border-b border-white/5 pb-4">
+      <h3 className="text-xl font-bold font-display text-white">
+        Financial Profile
+      </h3>
+
+      <p className="text-xs text-brand-gray mt-1">
+        Your personal financial data and AI-generated risk assessment.
+      </p>
+    </div>
+
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      {/* Personal Information */}
+      <div className="glass-card p-6 rounded-3xl space-y-5">
+
+        <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3">
+          Personal Information
+        </h4>
+
+        <div className="space-y-4 text-sm">
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Name</span>
+            <span className="text-white font-semibold">
+              {userProfile.name}
+            </span>
+          </div>
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Age</span>
+            <span className="text-white font-semibold">
+              {userProfile.age}
+            </span>
+          </div>
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Education</span>
+            <span className="text-white font-semibold">
+              {userProfile.education}
+            </span>
+          </div>
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Region</span>
+            <span className="text-white font-semibold">
+              {userProfile.city}
+            </span>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      {/* Financial Information */}
+      <div className="glass-card p-6 rounded-3xl space-y-5">
+
+        <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3">
+          Financial Information
+        </h4>
+
+        <div className="space-y-4 text-sm">
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Annual Income</span>
+
+            <span className="text-white font-semibold">
+              SAR {userProfile.income.toLocaleString()}
+            </span>
+          </div>
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Total Debt</span>
+
+            <span className="text-white font-semibold">
+              SAR {userProfile.debt.toLocaleString()}
+            </span>
+          </div>
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Monthly Income</span>
+
+            <span className="text-white font-semibold">
+              SAR {cashflow.income.toLocaleString()}
+            </span>
+          </div>
+
+          <div className="flex justify-between">
+            <span className="text-brand-gray">Monthly Expenses</span>
+
+            <span className="text-white font-semibold">
+              SAR {cashflow.expenses.toLocaleString()}
+            </span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    {/* AI Assessment */}
+
+    <div className="glass-card p-6 rounded-3xl">
+
+      <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3 mb-6">
+        AI Financial Assessment
+      </h4>
+
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+
+
+        {/* Health Score */}
+
+        <div className="bg-white/[0.03] rounded-2xl p-5">
+
+          <span className="text-xs text-brand-gray">
+            Financial Health Score
+          </span>
+
+          <div className="text-3xl font-extrabold text-brand-green mt-2">
+
+            {healthScore}
+
+          </div>
+
+          <span className="text-[10px] text-brand-gray">
+            out of 100
+          </span>
+
+        </div>
+
+
+        {/* Credit Class */}
+
+        <div className="bg-white/[0.03] rounded-2xl p-5">
+
+          <span className="text-xs text-brand-gray">
+            Credit Bracket
+          </span>
+
+          <div className="text-2xl font-extrabold text-brand-cyan mt-3">
+
+            {creditClass}
+
+          </div>
+
+        </div>
+
+
+        {/* Default Probability */}
+
+        <div className="bg-white/[0.03] rounded-2xl p-5">
+
+          <span className="text-xs text-brand-gray">
+            Default Probability
+          </span>
+
+          <div className="text-3xl font-extrabold text-yellow-500 mt-2">
+
+            {(defaultProbability * 100).toFixed(2)}%
+
+          </div>
+
+          <span className="text-[10px] text-brand-gray">
+            AI model prediction
+          </span>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+)}
+
+        
+        {/* Secondary blank navigations */}
+{activeTab !== 'Home' &&
+ activeTab !== 'Budget' &&
+ activeTab !== 'Profile' &&
+ activeTab !== 'Debt Manager' 
+        }
 
       </main>
 
@@ -1441,3 +2125,4 @@ function App() {
 }
 
 export default App;
+

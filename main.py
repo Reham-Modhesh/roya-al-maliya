@@ -5,6 +5,7 @@ import joblib
 import pandas as pd
 import asyncio
 
+from investment_suitability_engine import InvestmentSuitabilityEngine
 from contextlib import asynccontextmanager
 from typing import Dict, Any, List
 
@@ -136,6 +137,8 @@ def get_seniority(title: str) -> int:
 # MODEL LOADING
 # ==============================================================
 
+investment_engine = InvestmentSuitabilityEngine()
+
 def load_models():
     print("\n[STARTUP] Loading machine learning models...")
 
@@ -226,7 +229,35 @@ def load_models():
             " [WARNING] Socio-Economic model files are missing."
         )
 
+            # ----------------------------------------------------------
+    # EXPENSE CATEGORIZATION MODEL
+    # ----------------------------------------------------------
+    
+
+    expense_model_path = get_pickle_path("expense_categorizer_model.pkl")
+
+    if os.path.exists(expense_model_path):
+        try:
+            models["expense_classifier"] = joblib.load(
+                expense_model_path
+            )
+
+            print(" -> Loaded Expense Categorization Model.")
+
+        except Exception as error:
+            print(
+                " [ERROR] Failed loading "
+                f"Expense Categorization Model: {error}"
+            )
+
+    else:
+        print(
+            " [WARNING] Expense Categorization Model is missing."
+        )
+
     print("[STARTUP] Startup sequence complete.\n")
+
+    
 
 
 # ==============================================================
@@ -284,6 +315,9 @@ app.add_middleware(
 # SCHEMAS
 # ==============================================================
 
+class ExpenseCategorizationRequest(BaseModel):
+    description: str = Field(..., min_length=1)
+
 class OnboardUserRequest(BaseModel):
     age: int = Field(..., ge=18, le=100)
 
@@ -294,6 +328,16 @@ class OnboardUserRequest(BaseModel):
     education_level: str
 
     location: str
+
+class InvestmentRequest(BaseModel):
+    monthly_income: float = Field(..., gt=0)
+    monthly_expenses: float = Field(..., ge=0)
+    current_savings: float = Field(..., ge=0)
+    current_debt: float = Field(..., ge=0)
+    monthly_debt_payments: float = Field(..., ge=0)
+    credit_score: int = Field(..., ge=300, le=850)
+    age: int = Field(..., ge=18, le=100)
+    financial_health_score: float = Field(..., ge=0, le=100)
 
 
 class SocioEconomicProfile(BaseModel):
@@ -882,7 +926,86 @@ async def compare_loan_scenarios(
 
             detail=f"Scenario comparison failed: {error}",
         )
+    
+    # ==============================================================
+# EXPENSE CATEGORIZATION
+# ==============================================================
 
+def process_expense_categorization(
+    request: ExpenseCategorizationRequest,
+):
+    expense_model = models.get("expense_classifier")
+    investment_engine = InvestmentSuitabilityEngine()
+
+    if expense_model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Expense categorization model is not loaded.",
+        )
+
+    prediction = expense_model.predict(
+        [request.description]
+    )[0]
+
+    confidence = None
+
+    if hasattr(expense_model, "predict_proba"):
+        probabilities = expense_model.predict_proba(
+            [request.description]
+        )[0]
+
+        confidence = float(max(probabilities))
+
+    return {
+        "category": str(prediction),
+        "confidence": (
+            round(confidence, 4)
+            if confidence is not None
+            else None
+        ),
+    }
+
+
+@app.post("/api/categorize")
+async def categorize_expense(
+    request: ExpenseCategorizationRequest,
+):
+    try:
+        return await asyncio.to_thread(
+            process_expense_categorization,
+            request,
+        )
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Expense categorization failed: {error}",
+        )
+
+@app.post("/api/analyze-investment")
+async def analyze_investment(request: InvestmentRequest):
+    try:
+        profile = request.model_dump()
+
+        result = await asyncio.to_thread(
+            investment_engine.evaluate,
+            profile,
+        )
+
+        return {
+            "status": "success",
+            "message": "Investment suitability analysis completed successfully.",
+            "result": result,
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Investment analysis failed: {error}",
+        )
 
 # ==============================================================
 # LOCAL DEVELOPMENT SERVER
