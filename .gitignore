@@ -16,3 +16,9 @@ loan_simulator_model.pkl
 expense_categorizer_model.pkl
 loan_dataset_20000.csv
 credit_risk_dataset.csv
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
