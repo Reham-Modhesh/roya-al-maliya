@@ -474,7 +474,7 @@ def create_model():
 
                 class_weight="balanced",
 
-                solver="liblinear",
+                solver="lbfgs",
 
                 random_state=42,
             )
