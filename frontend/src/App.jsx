@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import LandingPage from "./pages/LandingPage";
+import SignInPage from "./pages/SignInPage";
+import SignUpPage from "./pages/SignUpPage";
+import AdminPanel from "./pages/AdminPanel";
 import { 
   Home, 
   PieChart, 
@@ -19,7 +22,8 @@ import {
   TrendingDown,
   Sparkles,
   Lock,
-  Wallet
+  Wallet,
+  Shield,
 } from 'lucide-react';
 import { apiService } from './services/api';
 
@@ -31,6 +35,8 @@ function App() {
   const [onboardLoading, setOnboardLoading] = useState(false);
   const [backendOnline, setBackendOnline] = useState(null);
   const [isLiveMode, setIsLiveMode] = useState(false);
+  const [userRole, setUserRole] = useState(() => localStorage.getItem('roya_user_role') || 'user');
+  const [userEmail, setUserEmail] = useState(() => localStorage.getItem('roya_user_email') || '');
 
   // Active navigation tab on the dashboard
 const [activeTab, setActiveTab] = useState(() => {
@@ -334,15 +340,24 @@ useEffect(() => {
       });
 
       setHealthScore(user.financial_health_score);
+      setUserRole(user.role || localStorage.getItem('roya_user_role') || 'user');
+      setUserEmail(user.email || localStorage.getItem('roya_user_email') || '');
 
-      setCurrentView("dashboard");
+      // Only go to dashboard if user has a real financial profile
+      if (user.annual_income > 0) {
+        setCurrentView("dashboard");
+      } else {
+        setCurrentView("onboarding");
+      }
 
       console.log("Current user restored from database:", user);
     } catch (error) {
       console.error("Failed to restore current user:", error);
 
       localStorage.removeItem("roya_user_id");
-      setCurrentView("onboarding");
+      localStorage.removeItem("roya_user_role");
+      localStorage.removeItem("roya_user_email");
+      setCurrentView("landing");
     } finally {
       setAuthLoading(false);
     }
@@ -431,30 +446,19 @@ const categoryMapping = {
     // SEND REAL DATA TO FASTAPI BACKEND
     // =====================================================
 
+    const existingUserId = localStorage.getItem("roya_user_id");
+
     const onboardingResult = await apiService.onboardUser({
-
-    name: profileData.name,
-
-    age: profileData.age,
-
-    annualIncome: profileData.income,
-
-    totalDebt: profileData.debt,
-
-    educationLevel:
-      profileData.education,
-
-    location:
-      profileData.city,
-
-    currentSavings:
-      profileData.savings,
-
-    monthlyDebtPayments:
-      profileData.monthlyDebtPayments,
-
-    creditScore:
-      profileData.creditScore,
+      name: profileData.name,
+      age: profileData.age,
+      annualIncome: profileData.income,
+      totalDebt: profileData.debt,
+      educationLevel: profileData.education,
+      location: profileData.city,
+      currentSavings: profileData.savings,
+      monthlyDebtPayments: profileData.monthlyDebtPayments,
+      creditScore: profileData.creditScore,
+      existingUserId: existingUserId ? parseInt(existingUserId, 10) : null,
     });
 
     localStorage.setItem(
@@ -1068,6 +1072,8 @@ const applySimulatedLoan = async () => {
   // Sign out handler
 const handleSignOut = () => {
   localStorage.removeItem("roya_user_id");
+  localStorage.removeItem("roya_user_role");
+  localStorage.removeItem("roya_user_email");
 
   localStorage.removeItem(
     "roya_investment_result"
@@ -1078,13 +1084,11 @@ const handleSignOut = () => {
   );
 
   setInvestmentResult(null);
-
   setLoanComparison(null);
-
   setTransactions([]);
-
-  setCurrentView("onboarding");
-
+  setUserRole('user');
+  setUserEmail('');
+  setCurrentView("landing");
   setActiveTab("Home");
 
   setFormData({
@@ -1099,6 +1103,44 @@ const handleSignOut = () => {
     creditScore: "720",
   });
 };
+
+  // Sign-in handler
+  const handleSignIn = async (email, password) => {
+    const result = await apiService.login({ email, password });
+    localStorage.setItem('roya_user_id', result.user_id.toString());
+    localStorage.setItem('roya_user_role', result.role);
+    localStorage.setItem('roya_user_email', result.email);
+    setUserRole(result.role);
+    setUserEmail(result.email);
+    if (result.needs_onboarding) {
+      setCurrentView('onboarding');
+    } else {
+      const userResponse = await apiService.getUser(result.user_id);
+      const user = userResponse.user;
+      setUserProfile({
+        name: user.name,
+        age: user.age,
+        income: user.annual_income,
+        debt: user.total_debt,
+        education: user.education_level,
+        city: user.location,
+      });
+      setHealthScore(user.financial_health_score);
+      setCurrentView('dashboard');
+    }
+  };
+
+  // Sign-up handler — creates account, then goes to financial onboarding
+  const handleSignUp = async (name, email, password) => {
+    const result = await apiService.register({ name, email, password });
+    localStorage.setItem('roya_user_id', result.user_id.toString());
+    localStorage.setItem('roya_user_role', result.role);
+    localStorage.setItem('roya_user_email', result.email);
+    setUserRole(result.role);
+    setUserEmail(result.email);
+    setFormData(prev => ({ ...prev, name: result.name }));
+    setCurrentView('onboarding');
+  };
 
   // Radial circle details
   const radius = 48;
@@ -1227,11 +1269,31 @@ if (authLoading) {
 if (currentView === "landing") {
   return (
     <LandingPage
-      onGetStarted={() => setCurrentView("onboarding")}
-      onLogin={() => setCurrentView("onboarding")}
+      onGetStarted={() => setCurrentView("signup")}
+      onLogin={() => setCurrentView("signin")}
     />
   );
 }
+
+  if (currentView === "signin") {
+    return (
+      <SignInPage
+        onSuccess={handleSignIn}
+        onGoSignUp={() => setCurrentView("signup")}
+        onBack={() => setCurrentView("landing")}
+      />
+    );
+  }
+
+  if (currentView === "signup") {
+    return (
+      <SignUpPage
+        onSuccess={handleSignUp}
+        onGoSignIn={() => setCurrentView("signin")}
+        onBack={() => setCurrentView("landing")}
+      />
+    );
+  }
 
   // --- RENDER VIEW 1: ONBOARDING ---
   if (currentView === 'onboarding') {
@@ -1476,6 +1538,7 @@ if (currentView === "landing") {
               { name: 'Debt Manager', icon: Sliders },
               { name: 'Invest', icon: TrendingUp },
               { name: 'Profile', icon: UserIcon },
+              ...(userRole === 'admin' ? [{ name: 'Admin', icon: Shield }] : []),
             ].map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.name;
@@ -2510,12 +2573,10 @@ if (currentView === "landing") {
 )}
 
         
-        {/* Secondary blank navigations */}
-{activeTab !== 'Home' &&
- activeTab !== 'Budget' &&
- activeTab !== 'Profile' &&
- activeTab !== 'Debt Manager' 
-        }
+        {/* Admin Panel */}
+        {activeTab === 'Admin' && userRole === 'admin' && (
+          <AdminPanel currentUserId={Number(localStorage.getItem('roya_user_id'))} />
+        )}
 
       </main>
 

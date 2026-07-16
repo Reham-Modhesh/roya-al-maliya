@@ -31,6 +31,52 @@ const getErrorMessage = (error) => {
 
 export const apiService = {
   // =========================================================
+  // AUTH
+  // =========================================================
+  register: async ({ name, email, password }) => {
+    try {
+      const response = await apiClient.post('/api/auth/register', { name, email, password });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  login: async ({ email, password }) => {
+    try {
+      const response = await apiClient.post('/api/auth/login', { email, password });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  getAdminUsers: async (adminUserId) => {
+    try {
+      const response = await apiClient.get('/api/admin/users', {
+        params: { requesting_user_id: adminUserId },
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  promoteUser: async (adminUserId, targetUserId, role) => {
+    try {
+      const response = await apiClient.post('/api/admin/promote-user', {
+        target_user_id: targetUserId,
+        role,
+      }, {
+        params: { requesting_user_id: adminUserId },
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  // =========================================================
   // 1. CHECK BACKEND STATUS
   // =========================================================
   checkStatus: async () => {
@@ -89,6 +135,7 @@ getUserExpenses: async (userId) => {
   currentSavings,
   monthlyDebtPayments,
   creditScore,
+  existingUserId,
 }) => {
   try {
     const response = await apiClient.post('/api/onboard-user', {
@@ -98,14 +145,10 @@ getUserExpenses: async (userId) => {
       total_debt: Number(totalDebt),
       education_level: educationLevel,
       location: location,
-      current_savings:
-      Number(currentSavings || 0),
-
-    monthly_debt_payments:
-      Number(monthlyDebtPayments || 0),
-
-    credit_score:
-      Number(creditScore || 650),
+      current_savings: Number(currentSavings || 0),
+      monthly_debt_payments: Number(monthlyDebtPayments || 0),
+      credit_score: Number(creditScore || 650),
+      existing_user_id: existingUserId || null,
     });
 
     return response.data;

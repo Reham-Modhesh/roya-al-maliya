@@ -5,11 +5,14 @@ import joblib
 import pandas as pd
 import asyncio
 
+from passlib.context import CryptContext
+from sqlalchemy import text
+
 from database import engine, SessionLocal
 from models import Base, UserProfile, Expense
 from investment_suitability_engine import InvestmentSuitabilityEngine
 from contextlib import asynccontextmanager
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +31,34 @@ from scenario_comparison_engine import (
 )
 
 Base.metadata.create_all(bind=engine)
+
+# ── Password hashing ──────────────────────────────────────────
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def hash_password(plain: str) -> str:
+    return pwd_context.hash(plain)
+
+def verify_password(plain: str, hashed: str) -> bool:
+    return pwd_context.verify(plain, hashed)
+
+# ── DB migration: add auth columns to existing tables ─────────
+def run_db_migrations():
+    with engine.connect() as conn:
+        for col, definition in [
+            ("email",         "VARCHAR"),
+            ("password_hash", "VARCHAR"),
+            ("role",          "VARCHAR DEFAULT 'user'"),
+        ]:
+            try:
+                conn.execute(text(
+                    f"ALTER TABLE user_profiles ADD COLUMN {col} {definition}"
+                ))
+                conn.commit()
+                print(f"[MIGRATION] Added column: {col}")
+            except Exception:
+                pass  # column already exists
+
+run_db_migrations()
 
 # ==============================================================
 # GLOBAL MODELS / SERVICES
@@ -325,32 +356,16 @@ class ExpenseCategorizationRequest(BaseModel):
 
 class OnboardUserRequest(BaseModel):
     name: str = Field(..., min_length=1)
-
     age: int = Field(..., ge=18, le=100)
-
     annual_income: float = Field(..., ge=0)
-
     total_debt: float = Field(..., ge=0)
-
     education_level: str
-
     location: str
-
-    current_savings: float = Field(
-       default=0,
-       ge=0,
-)
-
-    monthly_debt_payments: float = Field(
-       default=0,
-        ge=0,
-)
-
-    credit_score: int = Field(
-       default=650,
-       ge=300,
-       le=850,
-)
+    current_savings: float = Field(default=0, ge=0)
+    monthly_debt_payments: float = Field(default=0, ge=0)
+    credit_score: int = Field(default=650, ge=300, le=850)
+    # Optional: update an existing user instead of creating a new one
+    existing_user_id: Optional[int] = None
 
 class InvestmentRequest(BaseModel):
     monthly_income: float = Field(..., gt=0)
@@ -456,13 +471,169 @@ class LoanScenarioRequest(BaseModel):
 
 class SaveExpenseRequest(BaseModel):
     user_id: int = Field(..., gt=0)
-
     description: str = Field(..., min_length=1)
-
     amount: float = Field(..., gt=0)
+
+# ── Auth request models ───────────────────────────────────────
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=1)
+    email: str = Field(..., min_length=3)
+    password: str = Field(..., min_length=8)
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class PromoteUserRequest(BaseModel):
+    target_user_id: int
+    role: str  # 'user' or 'admin'
+
 # ==============================================================
 # BASIC ENDPOINTS
 # ==============================================================
+
+# ==============================================================
+# AUTH ENDPOINTS
+# ==============================================================
+
+@app.post("/api/auth/register")
+async def register(request: RegisterRequest):
+    db = SessionLocal()
+    try:
+        # Check email uniqueness
+        existing = db.query(UserProfile).filter(
+            UserProfile.email == request.email.lower()
+        ).first()
+        if existing:
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+        # First registered user becomes admin; others are 'user'
+        admin_emails_env = os.environ.get("ADMIN_EMAILS", "")
+        admin_emails = [e.strip().lower() for e in admin_emails_env.split(",") if e.strip()]
+        # If no admins exist yet, the first registrant becomes admin
+        existing_admin = db.query(UserProfile).filter(
+            UserProfile.role == "admin"
+        ).first()
+
+        if request.email.lower() in admin_emails or existing_admin is None:
+            role = "admin"
+        else:
+            role = "user"
+
+        user = UserProfile(
+            name=request.name,
+            age=25,                # placeholder until onboarding
+            annual_income=0.0,
+            total_debt=0.0,
+            education_level="Bachelor's",
+            location="Riyadh",
+            email=request.email.lower(),
+            password_hash=hash_password(request.password),
+            role=role,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return {
+            "status": "created",
+            "user_id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "needs_onboarding": True,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Registration failed: {e}")
+    finally:
+        db.close()
+
+
+@app.post("/api/auth/login")
+async def login(request: LoginRequest):
+    db = SessionLocal()
+    try:
+        user = db.query(UserProfile).filter(
+            UserProfile.email == request.email.lower()
+        ).first()
+        if not user or not user.password_hash:
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+        if not verify_password(request.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+        needs_onboarding = (user.annual_income == 0.0)
+        return {
+            "status": "ok",
+            "user_id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "needs_onboarding": needs_onboarding,
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Login failed: {e}")
+    finally:
+        db.close()
+
+
+@app.get("/api/admin/users")
+async def admin_get_users(requesting_user_id: int):
+    db = SessionLocal()
+    try:
+        requester = db.query(UserProfile).filter(UserProfile.id == requesting_user_id).first()
+        if not requester or requester.role != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required.")
+        users = db.query(UserProfile).order_by(UserProfile.id).all()
+        return {
+            "status": "ok",
+            "users": [
+                {
+                    "id": u.id,
+                    "name": u.name,
+                    "email": u.email or "(no email)",
+                    "role": u.role or "user",
+                    "annual_income": u.annual_income,
+                    "financial_health_score": u.financial_health_score,
+                    "created_at": u.created_at.isoformat() if u.created_at else None,
+                }
+                for u in users
+            ],
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch users: {e}")
+    finally:
+        db.close()
+
+
+@app.post("/api/admin/promote-user")
+async def admin_promote_user(request: PromoteUserRequest, requesting_user_id: int):
+    if request.role not in ("user", "admin"):
+        raise HTTPException(status_code=400, detail="Role must be 'user' or 'admin'.")
+    db = SessionLocal()
+    try:
+        requester = db.query(UserProfile).filter(UserProfile.id == requesting_user_id).first()
+        if not requester or requester.role != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required.")
+        target = db.query(UserProfile).filter(UserProfile.id == request.target_user_id).first()
+        if not target:
+            raise HTTPException(status_code=404, detail="User not found.")
+        target.role = request.role
+        db.commit()
+        return {"status": "ok", "user_id": target.id, "new_role": target.role}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Promotion failed: {e}")
+    finally:
+        db.close()
+
 
 @app.get("/ping")
 async def ping():
@@ -839,46 +1010,46 @@ async def onboard_user(request: OnboardUserRequest):
         db = SessionLocal()
 
         try:
-            user_profile = UserProfile(
-
-                name=request.name,
-
-                age=request.age,
-
-                annual_income=request.annual_income,
-
-                total_debt=request.total_debt,
-
-                education_level=request.education_level,
-
-                location=request.location,
-
-                financial_health_score=(
-                    result.financial_health_score
-                ),
-
-                default_probability=(
-                    result.default_probability
-                ),
-
-                credit_bracket=(
-                    result.credit_bracket
-                ),
-
-                current_savings=request.current_savings,
-
-                monthly_debt_payments=(
-                            request.monthly_debt_payments
-         ),
-
-                credit_score=request.credit_score,
-            )
-
-            db.add(user_profile)
-
-            db.commit()
-
-            db.refresh(user_profile)
+            if request.existing_user_id:
+                # Update the existing user (created during sign-up)
+                user_profile = db.query(UserProfile).filter(
+                    UserProfile.id == request.existing_user_id
+                ).first()
+                if user_profile is None:
+                    raise HTTPException(status_code=404, detail="User not found.")
+                user_profile.name = request.name
+                user_profile.age = request.age
+                user_profile.annual_income = request.annual_income
+                user_profile.total_debt = request.total_debt
+                user_profile.education_level = request.education_level
+                user_profile.location = request.location
+                user_profile.financial_health_score = result.financial_health_score
+                user_profile.default_probability = result.default_probability
+                user_profile.credit_bracket = result.credit_bracket
+                user_profile.current_savings = request.current_savings
+                user_profile.monthly_debt_payments = request.monthly_debt_payments
+                user_profile.credit_score = request.credit_score
+                db.commit()
+                db.refresh(user_profile)
+            else:
+                # Create a brand-new user (legacy / guest flow)
+                user_profile = UserProfile(
+                    name=request.name,
+                    age=request.age,
+                    annual_income=request.annual_income,
+                    total_debt=request.total_debt,
+                    education_level=request.education_level,
+                    location=request.location,
+                    financial_health_score=result.financial_health_score,
+                    default_probability=result.default_probability,
+                    credit_bracket=result.credit_bracket,
+                    current_savings=request.current_savings,
+                    monthly_debt_payments=request.monthly_debt_payments,
+                    credit_score=request.credit_score,
+                )
+                db.add(user_profile)
+                db.commit()
+                db.refresh(user_profile)
 
             saved_user_id = user_profile.id
 
@@ -1000,6 +1171,8 @@ async def get_user(user_id: int):
                 "current_savings": user.current_savings,
                 "monthly_debt_payments": user.monthly_debt_payments,
                 "credit_score": user.credit_score,
+                "email": user.email or "",
+                "role": user.role or "user",
                 "created_at": (
                     user.created_at.isoformat()
                     if user.created_at

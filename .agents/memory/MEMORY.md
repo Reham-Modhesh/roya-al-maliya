@@ -1,0 +1,1 @@
+- [Auth system design decisions](auth-system.md) — first-admin logic, bcrypt 4.x pin, two-step account creation, admin panel wiring

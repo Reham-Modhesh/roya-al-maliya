@@ -23,37 +23,24 @@ class UserProfile(Base):
     credit_bracket = Column(String, nullable=True)
     
     current_savings = Column(Float, nullable=False, default=0.0)
-
     monthly_debt_payments = Column(Float, nullable=False, default=0.0)
-
     credit_score = Column(Integer, nullable=False, default=650)
 
-        
-    created_at = Column(
-        DateTime,
-        default=datetime.utcnow,
-    )
+    # Auth fields (nullable for backward compatibility with existing rows)
+    email = Column(String, nullable=True, unique=False, index=True)
+    password_hash = Column(String, nullable=True)
+    role = Column(String, nullable=False, default='user')
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+
 
 class Expense(Base):
     __tablename__ = "expenses"
 
     id = Column(Integer, primary_key=True, index=True)
-
-    user_id = Column(
-        Integer,
-        nullable=False,
-        index=True,
-    )
-
+    user_id = Column(Integer, nullable=False, index=True)
     description = Column(String, nullable=False)
-
     amount = Column(Float, nullable=False)
-
     category = Column(String, nullable=False)
-
     confidence = Column(Float, nullable=True)
-
-    created_at = Column(
-        DateTime,
-        default=datetime.utcnow,
-    )
+    created_at = Column(DateTime, default=datetime.utcnow)
