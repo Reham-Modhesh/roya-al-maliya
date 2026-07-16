@@ -41,7 +41,7 @@ import {
   Clock,
   PlusCircle,
 } from 'lucide-react';
-import { apiService } from './services/api';
+import { apiService, tokenStorage } from './services/api';
 import { useLanguage } from './i18n/LanguageContext';
 
 // Pure helper — compute age from ISO date string (yyyy-mm-dd)
@@ -392,15 +392,25 @@ useEffect(() => {
   useEffect(() => {
 
   const restoreCurrentUser = async () => {
+    // Prefer JWT-based session restore; fall back to user-id lookup for
+    // accounts created before tokens were introduced.
+    const token = tokenStorage.get();
     const savedUserId = localStorage.getItem("roya_user_id");
 
-    if (!savedUserId) {
+    if (!token && !savedUserId) {
       setAuthLoading(false);
       return;
     }
 
     try {
-      const response = await apiService.getUser(savedUserId);
+      let response;
+      if (token) {
+        // Primary path: validate the JWT without trusting a raw user id
+        response = await apiService.getMe();
+      } else {
+        // Legacy fallback: sessions created before JWT support
+        response = await apiService.getUser(savedUserId);
+      }
       const user = response.user;
 
       setUserProfile({
@@ -416,6 +426,11 @@ useEffect(() => {
       setUserRole(user.role || localStorage.getItem('roya_user_role') || 'user');
       setUserEmail(user.email || localStorage.getItem('roya_user_email') || '');
 
+      // Persist resolved identifiers so other parts of the app can read them
+      if (user.id) localStorage.setItem('roya_user_id', user.id.toString());
+      if (user.role) localStorage.setItem('roya_user_role', user.role);
+      if (user.email) localStorage.setItem('roya_user_email', user.email);
+
       // Only go to dashboard if user has a real financial profile
       if (user.annual_income > 0) {
         setCurrentView("dashboard");
@@ -423,14 +438,23 @@ useEffect(() => {
         setCurrentView("onboarding");
       }
 
-      console.log("Current user restored from database:", user);
+      console.log("Session restored:", user.email);
     } catch (error) {
-      console.error("Failed to restore current user:", error);
-
-      localStorage.removeItem("roya_user_id");
-      localStorage.removeItem("roya_user_role");
-      localStorage.removeItem("roya_user_email");
-      setCurrentView("landing");
+      const status = error?.response?.status ?? error?.status;
+      if (status === 401) {
+        // Token is invalid or expired — clear credentials and go to landing
+        console.warn("Session expired — signing out.");
+        tokenStorage.clear();
+        localStorage.removeItem("roya_user_id");
+        localStorage.removeItem("roya_user_role");
+        localStorage.removeItem("roya_user_email");
+        setCurrentView("landing");
+      } else {
+        // Transient network / server error — keep credentials, show landing
+        // so the user can retry signing in without losing their stored session.
+        console.error("Could not reach server during session restore:", error);
+        setCurrentView("landing");
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -1148,6 +1172,7 @@ const applySimulatedLoan = async () => {
 
   // Sign out handler
 const handleSignOut = () => {
+  tokenStorage.clear();
   localStorage.removeItem("roya_user_id");
   localStorage.removeItem("roya_user_role");
   localStorage.removeItem("roya_user_email");

@@ -7,6 +7,9 @@ import hashlib
 import base64
 import pandas as pd
 import asyncio
+import datetime
+
+import jwt as pyjwt
 
 from passlib.context import CryptContext
 from sqlalchemy import text
@@ -17,7 +20,7 @@ from investment_suitability_engine import InvestmentSuitabilityEngine
 from contextlib import asynccontextmanager
 from typing import Dict, Any, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -519,6 +522,41 @@ class SaveExpenseRequest(BaseModel):
     description: str = Field(..., min_length=1)
     amount: float = Field(..., gt=0)
 
+# ── JWT helpers ───────────────────────────────────────────────
+_JWT_SECRET_ENV = os.environ.get("SESSION_SECRET", "")
+if not _JWT_SECRET_ENV:
+    import sys
+    if os.environ.get("ENVIRONMENT", "development") == "production":
+        print(
+            "[FATAL] SESSION_SECRET environment variable is not set. "
+            "JWT tokens cannot be signed securely. Set SESSION_SECRET before deploying.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    else:
+        print(
+            "[WARNING] SESSION_SECRET is not set. Using an insecure default — "
+            "set SESSION_SECRET in your environment before deploying to production."
+        )
+        _JWT_SECRET_ENV = "roya-dev-secret-change-in-production"
+
+_JWT_SECRET = _JWT_SECRET_ENV
+_JWT_ALGORITHM = "HS256"
+_JWT_EXPIRE_DAYS = 30
+
+def create_access_token(user_id: int, email: str, role: str) -> str:
+    payload = {
+        "sub": str(user_id),
+        "email": email,
+        "role": role,
+        "exp": datetime.datetime.utcnow() + datetime.timedelta(days=_JWT_EXPIRE_DAYS),
+    }
+    return pyjwt.encode(payload, _JWT_SECRET, algorithm=_JWT_ALGORITHM)
+
+def decode_access_token(token: str) -> dict:
+    """Returns payload dict or raises jwt.ExpiredSignatureError / jwt.InvalidTokenError."""
+    return pyjwt.decode(token, _JWT_SECRET, algorithms=[_JWT_ALGORITHM])
+
 # ── Auth request models ───────────────────────────────────────
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=1)
@@ -579,6 +617,7 @@ async def register(request: RegisterRequest):
         db.add(user)
         db.commit()
         db.refresh(user)
+        token = create_access_token(user.id, user.email, user.role)
         return {
             "status": "created",
             "user_id": user.id,
@@ -586,6 +625,7 @@ async def register(request: RegisterRequest):
             "email": user.email,
             "role": user.role,
             "needs_onboarding": True,
+            "access_token": token,
         }
     except HTTPException:
         raise
@@ -609,6 +649,7 @@ async def login(request: LoginRequest):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 
         needs_onboarding = (user.annual_income == 0.0)
+        token = create_access_token(user.id, user.email, user.role)
         return {
             "status": "ok",
             "user_id": user.id,
@@ -616,6 +657,7 @@ async def login(request: LoginRequest):
             "email": user.email,
             "role": user.role,
             "needs_onboarding": needs_onboarding,
+            "access_token": token,
         }
     except HTTPException:
         raise
@@ -624,6 +666,55 @@ async def login(request: LoginRequest):
     finally:
         db.close()
 
+
+@app.get("/api/auth/me")
+async def auth_me(authorization: Optional[str] = Header(None)):
+    """Validate a stored JWT and return the current user's minimal profile.
+    Expects the token in the Authorization header as: Bearer <jwt>
+    Returns 401 if the token is missing, expired, or invalid.
+    """
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Token required.")
+    token = authorization[len("Bearer "):].strip()
+    try:
+        payload = decode_access_token(token)
+    except pyjwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired.")
+    except pyjwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token.")
+
+    user_id = int(payload["sub"])
+    db = SessionLocal()
+    try:
+        user = db.query(UserProfile).filter(UserProfile.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found.")
+        return {
+            "status": "ok",
+            "user": {
+                "id": user.id,
+                "name": user.name,
+                "age": user.age,
+                "annual_income": user.annual_income,
+                "total_debt": user.total_debt,
+                "education_level": user.education_level,
+                "location": user.location,
+                "financial_health_score": user.financial_health_score,
+                "default_probability": user.default_probability,
+                "credit_bracket": user.credit_bracket,
+                "current_savings": user.current_savings,
+                "monthly_debt_payments": user.monthly_debt_payments,
+                "credit_score": user.credit_score,
+                "email": user.email or "",
+                "role": user.role or "user",
+            },
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to verify session: {e}")
+    finally:
+        db.close()
 
 @app.get("/api/admin/users")
 async def admin_get_users(requesting_user_id: int):

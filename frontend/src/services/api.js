@@ -11,6 +11,15 @@ const apiClient = axios.create({
   timeout: 30000,
 });
 
+// ── Token helpers ─────────────────────────────────────────────
+const TOKEN_KEY = 'roya_auth_token';
+
+export const tokenStorage = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (token) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
 const getErrorMessage = (error) => {
   if (error.response?.data?.detail) {
     return typeof error.response.data.detail === 'string'
@@ -36,7 +45,9 @@ export const apiService = {
   register: async ({ name, email, password }) => {
     try {
       const response = await apiClient.post('/api/auth/register', { name, email, password });
-      return response.data;
+      const data = response.data;
+      if (data.access_token) tokenStorage.set(data.access_token);
+      return data;
     } catch (error) {
       throw new Error(getErrorMessage(error));
     }
@@ -45,9 +56,31 @@ export const apiService = {
   login: async ({ email, password }) => {
     try {
       const response = await apiClient.post('/api/auth/login', { email, password });
-      return response.data;
+      const data = response.data;
+      if (data.access_token) tokenStorage.set(data.access_token);
+      return data;
     } catch (error) {
       throw new Error(getErrorMessage(error));
+    }
+  },
+
+  /** Verify the stored JWT and fetch the current user's profile. */
+  getMe: async () => {
+    const token = tokenStorage.get();
+    if (!token) throw new Error('No session token found.');
+    try {
+      const response = await apiClient.get('/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return response.data;
+    } catch (error) {
+      // Preserve the HTTP status so callers can distinguish auth failures
+      // (401) from transient network errors without stripping axios details.
+      const status = error.response?.status;
+      const message = getErrorMessage(error);
+      const enriched = new Error(message);
+      enriched.status = status;
+      throw enriched;
     }
   },
 

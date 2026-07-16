@@ -17,3 +17,4 @@ xgboost
 joblib
 scipy
 
+PyJWT>=2.8.0
