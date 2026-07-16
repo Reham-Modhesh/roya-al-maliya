@@ -1568,6 +1568,47 @@ if (currentView === "landing") {
               </div>
             </div>
 
+            {/* Savings & Monthly Debt Payments Grid */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_savings')}</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.savings}
+                  onChange={(e) => setFormData(prev => ({ ...prev, savings: e.target.value }))}
+                  placeholder="e.g. 50000"
+                  className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_monthly_debt')}</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.monthlyDebtPayments}
+                  onChange={(e) => setFormData(prev => ({ ...prev, monthlyDebtPayments: e.target.value }))}
+                  placeholder="e.g. 2000"
+                  className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
+                />
+              </div>
+            </div>
+
+            {/* Credit Score */}
+            <div>
+              <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_credit_score')}</label>
+              <input
+                type="number"
+                min="300"
+                max="850"
+                value={formData.creditScore}
+                onChange={(e) => setFormData(prev => ({ ...prev, creditScore: e.target.value }))}
+                placeholder="300 – 850"
+                className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
+              />
+            </div>
+
             {/* City/Location */}
             <div>
               <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_location')}</label>
@@ -1611,70 +1652,6 @@ if (currentView === "landing") {
           {backendOnline ? t('ob_backend_on') : t('ob_backend_off')}
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
-
-  <div>
-    <label className="text-xs text-brand-gray block mb-1">
-      {t('ob_savings')}
-    </label>
-
-    <input
-      type="number"
-      min="0"
-      value={formData.savings}
-      onChange={(e) =>
-        setFormData((prev) => ({
-          ...prev,
-          savings: e.target.value,
-        }))
-      }
-      className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white"
-    />
-  </div>
-
-
-  <div>
-    <label className="text-xs text-brand-gray block mb-1">
-      {t('ob_monthly_debt')}
-    </label>
-
-    <input
-      type="number"
-      min="0"
-      value={formData.monthlyDebtPayments}
-      onChange={(e) =>
-        setFormData((prev) => ({
-          ...prev,
-          monthlyDebtPayments:
-            e.target.value,
-        }))
-      }
-      className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white"
-    />
-  </div>
-
-
-  <div>
-    <label className="text-xs text-brand-gray block mb-1">
-      {t('ob_credit_score')}
-    </label>
-
-    <input
-      type="number"
-      min="300"
-      max="850"
-      value={formData.creditScore}
-      onChange={(e) =>
-        setFormData((prev) => ({
-          ...prev,
-          creditScore: e.target.value,
-        }))
-      }
-      className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white"
-    />
-  </div>
-
-</div>
       </div>
     );
   }
