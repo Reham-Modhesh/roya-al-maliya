@@ -2,6 +2,7 @@
 fastapi
 uvicorn
 pydantic
+sqlalchemy
 
 # Data analysis and manipulation
 pandas

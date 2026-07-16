@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || 'http://127.0.0.1:8002';
+  import.meta.env.VITE_API_URL || '';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -35,7 +35,7 @@ export const apiService = {
   // =========================================================
   checkStatus: async () => {
     try {
-      const response = await apiClient.get('/');
+      const response = await apiClient.get('/api/health');
       return response.data;
     } catch (error) {
       console.error('Backend status check failed:', error);
