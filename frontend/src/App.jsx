@@ -158,6 +158,7 @@ const [investmentError, setInvestmentError] = useState('');
   const [expenseText, setExpenseText] = useState('');
   const [expenseLoading, setExpenseLoading] = useState(false);
   const [expenseResult, setExpenseResult] = useState(null);
+  const [expenseError, setExpenseError] = useState(null);
   
   // Transaction list (updates the expenses list/chart dynamically)
   const [transactions, setTransactions] = useState([]);
@@ -949,6 +950,7 @@ const handleAddExpense = async (e) => {
 
   setExpenseLoading(true);
   setExpenseResult(null);
+  setExpenseError(null);
 
   try {
     // =====================================================
@@ -1015,11 +1017,9 @@ const handleAddExpense = async (e) => {
 
   } catch (error) {
     console.error("Expense save failed:", error);
-
-    alert(
-      `Could not save expense.\n${error.message}`
+    setExpenseError(
+      error.message?.toLowerCase().includes('model') ? 'model' : 'generic'
     );
-
   } finally {
     setExpenseLoading(false);
   }
@@ -1811,6 +1811,8 @@ if (currentView === "landing") {
             setExpenseText={setExpenseText}
             expenseLoading={expenseLoading}
             expenseResult={expenseResult}
+            expenseError={expenseError}
+            setExpenseError={setExpenseError}
             handleAddExpense={handleAddExpense}
             setActiveModal={setActiveModal}
           />

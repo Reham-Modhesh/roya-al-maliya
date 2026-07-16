@@ -61,6 +61,8 @@ export default function Overview({
   setExpenseText,
   expenseLoading,
   expenseResult,
+  expenseError,
+  setExpenseError,
   handleAddExpense,
   setActiveModal,
 }) {
@@ -381,6 +383,17 @@ export default function Overview({
             <span className="text-[#0abfb8]">
               {t('ov_categorized')} <strong>{expenseResult.category}</strong> ({Math.round(Number(expenseResult.confidence) * 100)}% {t('ov_confidence')})
             </span>
+          </div>
+        )}
+        {expenseError && (
+          <div className="mt-3 flex items-center justify-between gap-2.5 text-xs bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <AlertCircle size={13} className="text-red-400 flex-shrink-0" />
+              <span className="text-red-300">
+                {expenseError === 'model' ? t('ov_expense_err_model') : t('ov_expense_err_generic')}
+              </span>
+            </div>
+            <button onClick={() => setExpenseError(null)} className="text-red-400/60 hover:text-red-300 transition flex-shrink-0">✕</button>
           </div>
         )}
       </div>
