@@ -12,7 +12,7 @@ numpy
 openpyxl
 
 # Machine Learning and modeling
-scikit-learn
+scikit-learn==1.9.0
 xgboost
 joblib
 scipy

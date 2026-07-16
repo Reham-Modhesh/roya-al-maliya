@@ -68,6 +68,33 @@ models: Dict[str, Any] = {}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+# scikit-learn version the current .pkl files were saved with.
+# If the installed version differs, run:  python scripts/upgrade_models.py
+SKLEARN_TRAINED_VERSION = "1.9.0"
+
+
+def _check_sklearn_version() -> None:
+    """Warn loudly (and non-fatally) when the installed scikit-learn version
+    differs from the one used to train/save the model files.  A mismatch can
+    cause InconsistentVersionWarning today and silent breakage tomorrow."""
+    try:
+        import sklearn
+        installed = sklearn.__version__
+    except ImportError:
+        print("[STARTUP] WARNING: scikit-learn not found — ML features will be unavailable.")
+        return
+
+    if installed != SKLEARN_TRAINED_VERSION:
+        print(
+            f"\n[STARTUP] ⚠  scikit-learn version mismatch!\n"
+            f"           Models saved with : {SKLEARN_TRAINED_VERSION}\n"
+            f"           Currently running : {installed}\n"
+            f"           Fix: run  python scripts/upgrade_models.py\n"
+            f"           Then retrain any models whose training data is available.\n"
+        )
+    else:
+        print(f"[STARTUP] scikit-learn {installed} ✓ matches trained model version.")
+
 
 def get_pickle_path(filename: str) -> str:
     return os.path.join(BASE_DIR, filename)
@@ -301,6 +328,7 @@ def load_models():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
+    _check_sklearn_version()
     await asyncio.to_thread(load_models)
 
     yield
