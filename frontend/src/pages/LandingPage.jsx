@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
-  ArrowLeft, Play, Shield, Brain, TrendingUp, Clock,
+  ArrowLeft, ArrowUp, Play, Shield, Brain, TrendingUp, Clock,
   User, Sparkles, ChevronDown, CheckCircle, Star,
   BarChart2, PieChart, Zap, Globe, Lock, Target,
   ChevronRight, ArrowRight, DollarSign, Lightbulb,
@@ -303,6 +303,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               ))}
             </div>
           </div>
+          <div className="flex justify-center mt-14">
+            <button onClick={() => scrollTo('home')} className="inline-flex items-center gap-1.5 text-white/35 hover:text-[#0abfb8] text-sm transition-colors duration-200 cursor-pointer">
+              <ArrowUp size={14} /> Back to top
+            </button>
+          </div>
         </div>
       </section>
 
@@ -376,6 +381,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               </div>
             ))}
           </div>
+          <div className="flex justify-center mt-14">
+            <button onClick={() => scrollTo('home')} className="inline-flex items-center gap-1.5 text-white/35 hover:text-[#0abfb8] text-sm transition-colors duration-200 cursor-pointer">
+              <ArrowUp size={14} /> Back to top
+            </button>
+          </div>
         </div>
       </section>
 
@@ -428,6 +438,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               Start Your Free Profile <ArrowRight size={16} />
             </button>
             <div className="text-white/35 text-sm mt-3">No credit card required · Free to start</div>
+          </div>
+          <div className="flex justify-center mt-14">
+            <button onClick={() => scrollTo('home')} className="inline-flex items-center gap-1.5 text-white/35 hover:text-[#0abfb8] text-sm transition-colors duration-200 cursor-pointer">
+              <ArrowUp size={14} /> Back to top
+            </button>
           </div>
         </div>
       </section>
@@ -518,6 +533,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               </div>
             ))}
           </div>
+          <div className="flex justify-center mt-14">
+            <button onClick={() => scrollTo('home')} className="inline-flex items-center gap-1.5 text-white/35 hover:text-[#0abfb8] text-sm transition-colors duration-200 cursor-pointer">
+              <ArrowUp size={14} /> Back to top
+            </button>
+          </div>
         </div>
       </section>
 
@@ -598,6 +618,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
                 </div>
               </div>
             ))}
+          </div>
+          <div className="flex justify-center mt-14">
+            <button onClick={() => scrollTo('home')} className="inline-flex items-center gap-1.5 text-white/35 hover:text-[#0abfb8] text-sm transition-colors duration-200 cursor-pointer">
+              <ArrowUp size={14} /> Back to top
+            </button>
           </div>
         </div>
       </section>
