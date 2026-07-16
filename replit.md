@@ -1,37 +1,39 @@
-# Ro'ya Al-Maliya — Financial Digital Twin
+# Ro'ya Al-Maliya (رؤية المالية)
 
-An AI-powered personal finance app that simulates your financial future using machine learning and Digital Twin technology.
+AI-powered financial digital twin platform. Users simulate financial decisions (home purchase, loans, investments, etc.) and see their projected future impact before acting. Targets Saudi Arabian users, with Arabic/English support.
 
 ## Stack
 
-- **Backend**: Python 3.12 + FastAPI, served by Uvicorn on port 8002
-- **Frontend**: React 19 + Vite + Tailwind CSS, served on port 5000
-- **Database**: SQLite (`roya_al_maliya.db`) via SQLAlchemy
-- **ML Models**: scikit-learn, XGBoost (pre-trained `.pkl` files included)
+- **Backend**: Python + FastAPI, running on port `8002` (`python main.py`)
+- **Frontend**: React 19 + Vite + Tailwind CSS, running on port `5000` (`cd frontend && npm run dev`)
+- **Database**: SQLite via SQLAlchemy (`roya_al_maliya.db`)
+- **ML Models**: scikit-learn (credit risk, KMeans clustering), XGBoost (credit classifier), pre-trained `.pkl` files loaded at startup
 
-## Features
+## How to run
 
-- Credit risk scoring & classification
-- Investment suitability analysis
-- AI expense categorization
-- Loan simulation & scenario comparison
-- Financial digital twin profiling
+Two workflows are configured and should both be started:
 
-## How to Run
+1. **Backend API** — `python main.py` (port 8002)
+2. **Start application** — `cd frontend && npm run dev` (port 5000)
 
-Two workflows run in parallel:
+The frontend dev server proxies `/api/*` requests to the backend at `http://127.0.0.1:8002`.
 
-1. **Backend API** — `python main.py` (port 8002, console output)
-2. **Start application** — `cd frontend && npm run dev` (port 5000, webview)
+## Architecture
 
-The Vite dev server proxies all `/api` requests to the FastAPI backend, so the preview pane (port 5000) shows the full app.
+- `main.py` — FastAPI app; onboarding, simulations, auth, admin endpoints
+- `database.py` / `models.py` — SQLAlchemy setup and ORM models (UserProfile, Expense, Simulation)
+- `financial_digital_twin.py` — Core financial projection engine
+- `scenario_comparison_engine.py` — Side-by-side scenario comparison logic
+- `credit_risk_adapter.py` — XGBoost credit risk adapter
+- `investment_suitability_engine.py` — Investment suitability scoring
+- `frontend/src/` — React pages and components
 
-## Notes
+## Known gaps
 
-- The ML models were trained with scikit-learn 1.7.2; version mismatch warnings on startup are non-fatal.
-- The expense categorization model (`Expense Categorization Model`) is missing — that feature will be degraded until the model is retrained.
-- No external secrets or API keys are required to run the app.
+- Expense categorization model (`train_expense_categorizer.py` exists but the trained `.pkl` is missing — that feature is degraded)
+- Auth uses bcrypt via `passlib`; first registered user becomes admin
 
-## User Preferences
+## User preferences
 
-(none yet)
+- Keep existing project structure and stack
+- Arabic/English bilingual support is intentional
