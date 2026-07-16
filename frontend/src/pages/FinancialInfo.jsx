@@ -3,7 +3,14 @@ import { ChevronDown, ChevronUp, Edit3, Check, X, DollarSign, Home, CreditCard, 
 import { apiService } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 
-const CITIES      = ['Riyadh', 'Jeddah', 'Dammam', 'Mecca', 'Medina', 'Khobar', 'Tabuk', 'Abha', 'Hail', 'Najran', 'Other'];
+const CITIES = [
+  { value: 'Riyadh', key: 'city_riyadh' }, { value: 'Jeddah',  key: 'city_jeddah'  },
+  { value: 'Dammam', key: 'city_dammam' }, { value: 'Mecca',   key: 'city_mecca'   },
+  { value: 'Medina', key: 'city_medina' }, { value: 'Khobar',  key: 'city_khobar'  },
+  { value: 'Tabuk',  key: 'city_tabuk'  }, { value: 'Abha',    key: 'city_abha'    },
+  { value: 'Hail',   key: 'city_hail'   }, { value: 'Najran',  key: 'city_najran'  },
+  { value: 'Other',  key: 'city_other'  },
+];
 const EDUCATIONS  = ["High School", "Diploma", "Bachelor's", "Master's", "PhD", "Other"];
 
 // ── Helper: calculate age from date string ─────────────────────────────────────
@@ -98,11 +105,16 @@ function EditableField({ label, value, unit = 'SAR', onSave }) {
   );
 }
 
-// Editable select field
+// Editable select field — options can be strings OR {value, label} objects
 function EditableSelectField({ label, value, options, unit = '', onSave }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft]     = useState(value || '');
   const [saving, setSaving]   = useState(false);
+
+  const isObj = options.length > 0 && typeof options[0] === 'object';
+  const displayLabel = isObj
+    ? (options.find(o => o.value === value)?.label ?? value)
+    : value;
 
   const handleSave = async () => {
     setSaving(true);
@@ -117,7 +129,9 @@ function EditableSelectField({ label, value, options, unit = '', onSave }) {
         <div className="flex items-center gap-2">
           <select value={draft} onChange={e => setDraft(e.target.value)}
             className="text-sm border border-white/20 rounded-lg px-2 py-1 bg-[#0d1e2e] text-white focus:outline-none focus:border-[#0abfb8]/60 cursor-pointer">
-            {options.map(o => <option key={o} value={o}>{o}</option>)}
+            {isObj
+              ? options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)
+              : options.map(o => <option key={o} value={o}>{o}</option>)}
           </select>
           <button onClick={handleSave} disabled={saving}
             className="w-6 h-6 flex items-center justify-center text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
@@ -132,7 +146,7 @@ function EditableSelectField({ label, value, options, unit = '', onSave }) {
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-white">
             {unit && <span className="text-white/35 font-normal mr-1">{unit}</span>}
-            {value}
+            {displayLabel}
           </span>
           <button onClick={() => { setEditing(true); setDraft(value || ''); }}
             className="w-6 h-6 flex items-center justify-center text-white/20 hover:text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
@@ -319,7 +333,7 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
           {/* Housing & Rent */}
           <Section title={t('fi_tab_housing')} icon={SECTION_ICONS[t('fi_tab_housing')] || Home}>
             <EditableSelectField label={t('fi_city')} value={profile.city || 'Riyadh'}
-              options={CITIES} unit=""
+              options={CITIES.map(c => ({ value: c.value, label: t(c.key) }))} unit=""
               onSave={v => handleUpdate('city', v)} />
             <EditableField label={t('fi_housing')}
               value={housingCost || Math.round(monthlyIncome * 0.25)}

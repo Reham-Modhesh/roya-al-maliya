@@ -3,7 +3,13 @@ import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { apiService } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 
-const CITIES     = ['Riyadh', 'Jeddah', 'Dammam', 'Mecca', 'Medina', 'Khobar', 'Tabuk', 'Abha', 'Other'];
+const CITIES = [
+  { value: 'Riyadh', key: 'city_riyadh' }, { value: 'Jeddah',  key: 'city_jeddah'  },
+  { value: 'Dammam', key: 'city_dammam' }, { value: 'Mecca',   key: 'city_mecca'   },
+  { value: 'Medina', key: 'city_medina' }, { value: 'Khobar',  key: 'city_khobar'  },
+  { value: 'Tabuk',  key: 'city_tabuk'  }, { value: 'Abha',    key: 'city_abha'    },
+  { value: 'Other',  key: 'city_other'  },
+];
 const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
 
 const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
@@ -105,7 +111,7 @@ export default function CarPurchaseForm({ userProfile, cashflow, liabilities, he
             <div>
               <label className={labelCls}>{t('car_city_label')}</label>
               <select value={form.city} onChange={e => set('city', e.target.value)} className={selectCls}>
-                {CITIES.map(c => <option key={c}>{c}</option>)}
+                {CITIES.map(c => <option key={c.value} value={c.value}>{t(c.key)}</option>)}
               </select>
             </div>
           </div>

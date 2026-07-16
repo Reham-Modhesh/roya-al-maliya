@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
-const DEGREES    = ["Bachelor's Degree", "Master's Degree", "Diploma / Certificate", "PhD", "Professional Course", "Other"];
-const DURATIONS  = [1, 2, 3, 4, 5, 6];
 const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
 
 const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
@@ -11,6 +10,18 @@ const selectCls = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm 
 const labelCls  = 'block text-xs font-semibold text-white/50 mb-1.5';
 
 export default function EducationForm({ userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack }) {
+  const { t } = useLanguage();
+
+  const DEGREES = [
+    { key: 'edu_deg_bachelor', value: "Bachelor's Degree" },
+    { key: 'edu_deg_master',   value: "Master's Degree"   },
+    { key: 'edu_deg_diploma',  value: 'Diploma / Certificate' },
+    { key: 'edu_deg_phd',      value: 'PhD'               },
+    { key: 'edu_deg_professional', value: 'Professional Course' },
+    { key: 'edu_deg_other',    value: 'Other'              },
+  ];
+  const DURATIONS = [1, 2, 3, 4, 5, 6];
+
   const [form, setForm] = useState({
     degree: "Bachelor's Degree", institution: '',
     tuitionPerYear: '', durationYears: 4, interestRate: '4.0',
@@ -36,8 +47,8 @@ export default function EducationForm({ userProfile, cashflow, liabilities, heal
   };
 
   const handleSubmit = async () => {
-    if (!tuitionPerYear || tuitionPerYear <= 0) { setError('Please enter annual tuition cost.'); return; }
-    if (totalCost <= 0)                         { setError('Total program cost must be greater than 0.'); return; }
+    if (!tuitionPerYear || tuitionPerYear <= 0) { setError(t('edu_err_tuition')); return; }
+    if (totalCost <= 0)                         { setError(t('edu_err_total'));   return; }
     setLoading(true); setError('');
     try {
       const fullLoan    = Math.round(totalCost);
@@ -65,54 +76,56 @@ export default function EducationForm({ userProfile, cashflow, liabilities, heal
     } finally { setLoading(false); }
   };
 
+  const durLabel = (y) => y === 1 ? `1 ${t('edu_yr')}` : `${y} ${t('edu_yrs')}`;
+
   return (
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-white/40 hover:text-white mb-6 text-sm cursor-pointer transition">
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t('edu_back')}
         </button>
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-white">Education Financing Simulation</h1>
-          <p className="text-white/40 text-sm mt-1">Compare education funding strategies and their long-term financial impact</p>
+          <h1 className="text-2xl font-bold text-white">{t('edu_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('edu_subtitle')}</p>
         </div>
 
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
           <div>
-            <label className={labelCls}>Degree / Program Type</label>
+            <label className={labelCls}>{t('edu_degree_label')}</label>
             <select value={form.degree} onChange={e => set('degree', e.target.value)} className={selectCls}>
-              {DEGREES.map(d => <option key={d}>{d}</option>)}
+              {DEGREES.map(d => <option key={d.value} value={d.value}>{t(d.key)}</option>)}
             </select>
           </div>
 
           <div>
-            <label className={labelCls}>Institution Name (optional)</label>
-            <input type="text" placeholder="e.g. King Abdulaziz University" value={form.institution}
+            <label className={labelCls}>{t('edu_institution_label')}</label>
+            <input type="text" placeholder={t('edu_institution_ph')} value={form.institution}
               onChange={e => set('institution', e.target.value)} className={inputCls} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Tuition per Year (SAR)</label>
-              <input type="number" placeholder="e.g. 20,000" value={form.tuitionPerYear}
+              <label className={labelCls}>{t('edu_tuition_label')}</label>
+              <input type="number" placeholder={t('edu_tuition_ph')} value={form.tuitionPerYear}
                 onChange={e => set('tuitionPerYear', e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Program Duration</label>
+              <label className={labelCls}>{t('edu_duration_label')}</label>
               <select value={form.durationYears} onChange={e => set('durationYears', parseInt(e.target.value))} className={selectCls}>
-                {DURATIONS.map(y => <option key={y} value={y}>{y} year{y > 1 ? 's' : ''}</option>)}
+                {DURATIONS.map(y => <option key={y} value={y}>{durLabel(y)}</option>)}
               </select>
             </div>
           </div>
 
           <div className="bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-xl px-4 py-3">
             <div className="flex justify-between text-sm">
-              <span className="text-white/50 text-xs font-medium">Total Program Cost</span>
+              <span className="text-white/50 text-xs font-medium">{t('edu_total_cost')}</span>
               <span className="font-bold text-[#0abfb8]">SAR {totalCost.toLocaleString()}</span>
             </div>
           </div>
 
           <div>
-            <label className={labelCls}>Education Loan Interest Rate (%)</label>
+            <label className={labelCls}>{t('edu_rate_label')}</label>
             <input type="number" step="0.1" min="0" value={form.interestRate}
               onChange={e => set('interestRate', e.target.value)} className={inputCls} />
           </div>
@@ -121,7 +134,9 @@ export default function EducationForm({ userProfile, cashflow, liabilities, heal
 
           <button onClick={handleSubmit} disabled={loading}
             className="w-full bg-[#0abfb8] text-[#07111d] rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#08aaa4] transition cursor-pointer disabled:opacity-50">
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Simulating…</> : <>Run Simulation <ChevronRight className="w-4 h-4" /></>}
+            {loading
+              ? <><Loader2 className="w-4 h-4 animate-spin" />{t('edu_simulate')}</>
+              : <>{t('edu_run')} <ChevronRight className="w-4 h-4" /></>}
           </button>
         </div>
       </div>

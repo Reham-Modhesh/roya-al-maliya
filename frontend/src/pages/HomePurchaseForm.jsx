@@ -4,8 +4,18 @@ import { apiService } from '../services/api';
 import { useLanguage } from '../i18n/LanguageContext';
 
 const SAUDI_CITIES = [
-  'Riyadh', 'Jeddah', 'Makkah', 'Madinah', 'Dammam',
-  'Khobar', 'Dhahran', 'Taif', 'Tabuk', 'Abha', 'Hail', 'Qassim',
+  { value: 'Riyadh',  key: 'city_riyadh'  },
+  { value: 'Jeddah',  key: 'city_jeddah'  },
+  { value: 'Makkah',  key: 'city_makkah'  },
+  { value: 'Madinah', key: 'city_madinah' },
+  { value: 'Dammam',  key: 'city_dammam'  },
+  { value: 'Khobar',  key: 'city_khobar'  },
+  { value: 'Dhahran', key: 'city_dhahran' },
+  { value: 'Taif',    key: 'city_taif'    },
+  { value: 'Tabuk',   key: 'city_tabuk'   },
+  { value: 'Abha',    key: 'city_abha'    },
+  { value: 'Hail',    key: 'city_hail'    },
+  { value: 'Qassim',  key: 'city_qassim'  },
 ];
 
 const LOAN_TERMS = [10, 15, 20, 25, 30];
@@ -124,7 +134,7 @@ export default function HomePurchaseForm({
               </LabeledField>
               <LabeledField label={t('home_city_label')} required>
                 <select value={form.city} onChange={upd('city')} className={selectCls}>
-                  {SAUDI_CITIES.map(c => <option key={c}>{c}</option>)}
+                  {SAUDI_CITIES.map(c => <option key={c.value} value={c.value}>{t(c.key)}</option>)}
                 </select>
               </LabeledField>
             </div>

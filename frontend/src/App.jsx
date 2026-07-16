@@ -2247,16 +2247,16 @@ if (currentView === "landing") {
     <div className="flex justify-between items-center border-b border-white/5 pb-4">
       <div>
         <h3 className="text-xl font-bold font-display text-white">
-          AI Investment Suitability
+          {t('old_inv_title')}
         </h3>
 
         <p className="text-xs text-brand-gray mt-1">
-          Analyze your financial profile and receive a personalized investment strategy.
+          {t('old_inv_sub')}
         </p>
       </div>
 
       <span className="text-[10px] text-brand-gray bg-white/5 border border-white/10 px-3 py-1 rounded-full">
-        AI Decision Engine
+        {t('old_inv_badge')}
       </span>
     </div>
 
@@ -2266,12 +2266,11 @@ if (currentView === "landing") {
 
       <div>
         <h4 className="text-white font-bold text-lg">
-          Investment Profile Analysis
+          {t('old_inv_profile_title')}
         </h4>
 
         <p className="text-xs text-brand-gray mt-1">
-          The AI engine evaluates your income, expenses, savings,
-          debt, credit score, age, and financial health.
+          {t('old_inv_profile_sub')}
         </p>
       </div>
 
@@ -2281,7 +2280,7 @@ if (currentView === "landing") {
 
         <div className="bg-white/5 border border-white/5 rounded-xl p-4">
           <p className="text-[10px] text-brand-gray uppercase">
-            Monthly Income
+            {t('old_inv_income')}
           </p>
 
           <p className="text-white font-bold mt-1">
@@ -2292,7 +2291,7 @@ if (currentView === "landing") {
 
         <div className="bg-white/5 border border-white/5 rounded-xl p-4">
           <p className="text-[10px] text-brand-gray uppercase">
-            Monthly Expenses
+            {t('old_inv_expenses')}
           </p>
 
           <p className="text-white font-bold mt-1">
@@ -2303,7 +2302,7 @@ if (currentView === "landing") {
 
         <div className="bg-white/5 border border-white/5 rounded-xl p-4">
           <p className="text-[10px] text-brand-gray uppercase">
-            Current Savings
+            {t('old_inv_savings')}
           </p>
 
           <p className="text-white font-bold mt-1">
@@ -2314,7 +2313,7 @@ if (currentView === "landing") {
 
         <div className="bg-white/5 border border-white/5 rounded-xl p-4">
           <p className="text-[10px] text-brand-gray uppercase">
-            Financial Health
+            {t('old_inv_health')}
           </p>
 
           <p className="text-brand-green font-bold mt-1">
@@ -2332,8 +2331,8 @@ if (currentView === "landing") {
         className="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-brand-cyan to-brand-green text-[#0E1326] disabled:opacity-50"
       >
         {investmentLoading
-          ? 'Analyzing Investment Profile...'
-          : 'Analyze Investment Suitability'}
+          ? t('old_inv_analyzing')
+          : t('old_inv_btn')}
       </button>
 
 
@@ -2355,18 +2354,18 @@ if (currentView === "landing") {
 
           <div>
             <p className="text-[10px] text-brand-gray uppercase tracking-wider">
-              AI Investment Decision
+              {t('old_inv_decision')}
             </p>
 
             <h4 className="text-xl text-white font-bold mt-1">
-              {investmentResult.risk_profile} Investor
+              {investmentResult.risk_profile} {t('old_inv_investor')}
             </h4>
           </div>
 
 
           <div className="text-right">
             <p className="text-[10px] text-brand-gray uppercase">
-              Suitability Score
+              {t('old_inv_suit_score')}
             </p>
 
             <p className="text-3xl font-bold text-brand-cyan">
@@ -2381,7 +2380,7 @@ if (currentView === "landing") {
         <div className="bg-white/5 border border-white/5 rounded-xl p-5">
 
           <p className="text-xs text-brand-gray uppercase mb-2">
-            AI Recommendation
+            {t('old_inv_ai_rec')}
           </p>
 
           <p className="text-sm text-white leading-relaxed">
@@ -2397,7 +2396,7 @@ if (currentView === "landing") {
           <div className="bg-white/5 border border-white/5 rounded-xl p-5">
 
             <p className="text-xs text-brand-gray">
-              Recommended Monthly Investment
+              {t('old_inv_rec_monthly')}
             </p>
 
             <p className="text-2xl font-bold text-brand-green mt-2">
@@ -2410,7 +2409,7 @@ if (currentView === "landing") {
           <div className="bg-white/5 border border-white/5 rounded-xl p-5">
 
             <p className="text-xs text-brand-gray">
-              Investment Rate
+              {t('old_inv_rate')}
             </p>
 
             <p className="text-2xl font-bold text-brand-cyan mt-2">
@@ -2426,7 +2425,7 @@ if (currentView === "landing") {
         <div>
 
           <h4 className="text-white font-bold mb-4">
-            Recommended Asset Allocation
+            {t('old_inv_alloc')}
           </h4>
 
 
@@ -2479,11 +2478,11 @@ if (currentView === "landing") {
           <div className="p-8 space-y-6 flex-1 flex flex-col max-w-4xl mx-auto w-full">
             <div className="flex justify-between items-center border-b border-white/5 pb-4">
               <div>
-                <h3 className="text-xl font-bold font-display text-white">Monthly Budget Analytics</h3>
-                <p className="text-xs text-brand-gray mt-1">Set, track, and optimize category spending limits.</p>
+                <h3 className="text-xl font-bold font-display text-white">{t('bud_title')}</h3>
+                <p className="text-xs text-brand-gray mt-1">{t('bud_sub')}</p>
               </div>
               <span className="text-[10px] text-brand-gray bg-white/5 border border-white/10 px-3 py-1 rounded-full">
-                Currency: SAR
+                {t('bud_currency')}
               </span>
             </div>
 
@@ -2498,15 +2497,15 @@ if (currentView === "landing") {
                 <div className="glass-card p-6 rounded-3xl relative overflow-hidden space-y-4">
                   <div className="flex justify-between items-center">
                     <div>
-                      <span className="text-xs font-semibold text-brand-gray uppercase tracking-wider block">Total Monthly Budget</span>
+                      <span className="text-xs font-semibold text-brand-gray uppercase tracking-wider block">{t('bud_total_label')}</span>
                       <h4 className="text-3xl font-extrabold font-display text-white mt-1">
-                        SAR {totalSpent.toLocaleString()} <span className="text-sm font-normal text-brand-gray">spent of</span> SAR {totalAllocated.toLocaleString()}
+                        SAR {totalSpent.toLocaleString()} <span className="text-sm font-normal text-brand-gray">{t('bud_spent_of')}</span> SAR {totalAllocated.toLocaleString()}
                       </h4>
                     </div>
                     <span className={`px-3 py-1 rounded-full text-xs font-bold ${
                       isOverOverall ? 'bg-red-500/10 text-red-500 border border-red-500/20' : 'bg-brand-green/10 text-brand-green border border-brand-green/20'
                     }`}>
-                      {isOverOverall ? 'Over Budget' : 'Within Budget'}
+                      {isOverOverall ? t('bud_over') : t('bud_within')}
                     </span>
                   </div>
 
@@ -2520,8 +2519,8 @@ if (currentView === "landing") {
                     </div>
                     <div className="flex justify-between text-[10px] text-brand-gray font-semibold">
                       <span>0%</span>
-                      <span>{ratio.toFixed(0)}% Used</span>
-                      <span>100% Limit</span>
+                      <span>{ratio.toFixed(0)}{t('bud_pct_used')}</span>
+                      <span>100{t('bud_limit')}</span>
                     </div>
                   </div>
                 </div>
@@ -2531,7 +2530,7 @@ if (currentView === "landing") {
             {/* Category Budgets Grid */}
             <div className="glass-card p-6 rounded-3xl space-y-4">
               <div className="border-b border-white/5 pb-2">
-                <h4 className="text-sm font-bold font-display text-white">Category Budget Allocations</h4>
+                <h4 className="text-sm font-bold font-display text-white">{t('bud_cat_title')}</h4>
               </div>
 
               <div className="space-y-4 divide-y divide-white/5">
@@ -2575,31 +2574,31 @@ if (currentView === "landing") {
                                 value={editAllocatedValue}
                                 onChange={(e) => setEditAllocatedValue(e.target.value)}
                                 className="w-24 px-2 py-1 bg-[#0E1326] border border-white/10 rounded focus:outline-none focus:border-brand-cyan text-white text-xs font-semibold"
-                                placeholder="Allocation"
+                                placeholder={t('bud_allocation_ph')}
                               />
                               <button 
                                 onClick={handleSave}
                                 className="px-2 py-1 bg-brand-green hover:bg-[#0E9F6E] text-[#0E1326] text-[10px] font-bold rounded"
                               >
-                                Save
+                                {t('bud_save')}
                               </button>
                               <button 
                                 onClick={handleCancel}
                                 className="px-2 py-1 bg-white/5 hover:bg-white/10 text-brand-gray text-[10px] rounded"
                               >
-                                Cancel
+                                {t('bud_cancel')}
                               </button>
                             </div>
                           ) : (
                             <div className="flex items-center gap-2 mt-0.5">
                               <span className="text-xs text-brand-gray">
-                                SAR {b.spent.toLocaleString()} spent of <span className="font-semibold text-white">SAR {b.allocated.toLocaleString()}</span>
+                                SAR {b.spent.toLocaleString()} {t('bud_spent_of')} <span className="font-semibold text-white">SAR {b.allocated.toLocaleString()}</span>
                               </span>
                               <button 
                                 onClick={handleStartEdit}
                                 className="text-[10px] text-brand-cyan hover:text-[#00B4D8] underline hover:no-underline transition cursor-pointer font-semibold"
                               >
-                                Edit limit
+                                {t('bud_edit_limit')}
                               </button>
                             </div>
                           )}
@@ -2634,19 +2633,19 @@ if (currentView === "landing") {
         {activeTab === 'Debt Manager' && (
           <div className="p-8 space-y-6 flex-1 max-w-6xl mx-auto w-full">
             <div className="border-b border-white/5 pb-4">
-              <h3 className="text-xl font-bold font-display text-white">AI Debt Manager</h3>
-              <p className="text-xs text-brand-gray mt-1">Compare multiple loan amounts and durations using the profile-aware decision engine.</p>
+              <h3 className="text-xl font-bold font-display text-white">{t('debt_title')}</h3>
+              <p className="text-xs text-brand-gray mt-1">{t('debt_sub')}</p>
             </div>
 
             <div className="glass-card p-6 rounded-3xl space-y-5">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div><label className="text-xs text-brand-gray block mb-1">Loan Amounts (comma separated)</label><input value={loanForm.amounts} onChange={(e) => setLoanForm(p => ({...p, amounts:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
-                <div><label className="text-xs text-brand-gray block mb-1">Durations in Months</label><input value={loanForm.durations} onChange={(e) => setLoanForm(p => ({...p, durations:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
-                <div><label className="text-xs text-brand-gray block mb-1">Interest Rate (%)</label><input type="number" step="0.1" min="0" value={loanForm.interestRate} onChange={(e) => setLoanForm(p => ({...p, interestRate:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
-                <div><label className="text-xs text-brand-gray block mb-1">Purpose</label><select value={loanForm.purpose} onChange={(e) => setLoanForm(p => ({...p, purpose:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan"><option value="general">General</option><option value="car">Car</option><option value="home">Home</option><option value="education">Education</option><option value="business">Business</option></select></div>
+                <div><label className="text-xs text-brand-gray block mb-1">{t('debt_amounts')}</label><input value={loanForm.amounts} onChange={(e) => setLoanForm(p => ({...p, amounts:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
+                <div><label className="text-xs text-brand-gray block mb-1">{t('debt_durations')}</label><input value={loanForm.durations} onChange={(e) => setLoanForm(p => ({...p, durations:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
+                <div><label className="text-xs text-brand-gray block mb-1">{t('debt_interest')}</label><input type="number" step="0.1" min="0" value={loanForm.interestRate} onChange={(e) => setLoanForm(p => ({...p, interestRate:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan" /></div>
+                <div><label className="text-xs text-brand-gray block mb-1">{t('debt_purpose')}</label><select value={loanForm.purpose} onChange={(e) => setLoanForm(p => ({...p, purpose:e.target.value}))} className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white focus:outline-none focus:border-brand-cyan"><option value="general">{t('debt_p_general')}</option><option value="car">{t('debt_p_car')}</option><option value="home">{t('debt_p_home')}</option><option value="education">{t('debt_p_edu')}</option><option value="business">{t('debt_p_biz')}</option></select></div>
               </div>
               <button onClick={handleCompareLoans} disabled={loanLoading} className="w-full py-3 bg-gradient-to-r from-brand-cyan to-brand-green text-[#0E1326] text-sm font-bold rounded-xl disabled:opacity-50 flex items-center justify-center gap-2">
-                {loanLoading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Comparing Scenarios...</> : <><BrainCircuit className="w-4 h-4" /> Compare Loan Scenarios</>}
+                {loanLoading ? <><RefreshCw className="w-4 h-4 animate-spin" /> {t('debt_comparing')}</> : <><BrainCircuit className="w-4 h-4" /> {t('debt_compare')}</>}
               </button>
             </div>
 
@@ -2673,19 +2672,19 @@ if (currentView === "landing") {
   if (!best) {
     return (
       <div className="glass-card p-6 rounded-3xl text-sm text-brand-gray">
-        The API returned results, but no best scenario was found.
+        {t('debt_no_best')}
       </div>
     );
   }
   
               return <div className="space-y-6">
                 <div className="glass-card p-6 rounded-3xl border border-brand-green/20">
-                  <div className="flex flex-wrap justify-between gap-4 border-b border-white/5 pb-4 mb-5"><div><span className="text-[10px] uppercase tracking-wider text-brand-green font-bold">Recommended Scenario</span><h4 className="text-2xl font-extrabold text-white mt-1">SAR {Number(best.decision?.amount ?? 0).toLocaleString()} over {best.decision?.duration_months ?? '-'} months</h4></div><div className="text-right"><span className="text-xs text-brand-gray">Scenario Score</span><div className="text-3xl font-extrabold text-brand-cyan">{best.scenario_score ?? best.base_score ?? '-'}</div></div></div>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center"><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Monthly Payment</span><div className="text-lg font-bold text-white">SAR {Number(best.monthly_payment ?? 0).toLocaleString()}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Risk</span><div className="text-lg font-bold text-brand-green">{best.risk_score ?? '-'} {best.risk_level ?? ''}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Stability</span><div className="text-lg font-bold text-white">{best.stability_score ?? '-'}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">Total Interest</span><div className="text-lg font-bold text-white">SAR {Number(best.total_interest_cost ?? 0).toLocaleString()}</div></div></div>
+                  <div className="flex flex-wrap justify-between gap-4 border-b border-white/5 pb-4 mb-5"><div><span className="text-[10px] uppercase tracking-wider text-brand-green font-bold">{t('debt_recommended')}</span><h4 className="text-2xl font-extrabold text-white mt-1">SAR {Number(best.decision?.amount ?? 0).toLocaleString()} {t('debt_over')} {best.decision?.duration_months ?? '-'} {t('debt_months')}</h4></div><div className="text-right"><span className="text-xs text-brand-gray">{t('debt_score')}</span><div className="text-3xl font-extrabold text-brand-cyan">{best.scenario_score ?? best.base_score ?? '-'}</div></div></div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center"><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">{t('debt_monthly_pay')}</span><div className="text-lg font-bold text-white">SAR {Number(best.monthly_payment ?? 0).toLocaleString()}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">{t('debt_risk_lbl')}</span><div className="text-lg font-bold text-brand-green">{best.risk_score ?? '-'} {best.risk_level ?? ''}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">{t('debt_stability')}</span><div className="text-lg font-bold text-white">{best.stability_score ?? '-'}</div></div><div className="bg-white/[0.03] p-4 rounded-2xl"><span className="text-[10px] text-brand-gray">{t('debt_total_int')}</span><div className="text-lg font-bold text-white">SAR {Number(best.total_interest_cost ?? 0).toLocaleString()}</div></div></div>
                   {best.recommendation && <p className="text-sm text-brand-gray mt-5">{best.recommendation}</p>}
                 </div>
-                {alternatives.length > 0 && <div className="glass-card p-6 rounded-3xl"><h4 className="text-sm font-bold text-white mb-4">Near-Optimal Alternatives</h4><div className="space-y-3">{alternatives.map((a,i)=><div key={a.scenario_id || i} className="flex flex-wrap justify-between gap-3 bg-white/[0.03] p-4 rounded-2xl text-sm"><span className="font-semibold text-white">#{a.rank ?? i+2} · SAR {Number(a.decision?.amount ?? 0).toLocaleString()} / {a.decision?.duration_months ?? '-'}m</span><span className="text-brand-gray">Score {a.scenario_score ?? '-'} · Risk {a.risk_level ?? '-'} · Payment SAR {Number(a.monthly_payment ?? 0).toLocaleString()}</span></div>)}</div></div>}
-                {tradeoffs.length > 0 && <div className="glass-card p-6 rounded-3xl"><h4 className="text-sm font-bold text-white mb-4">Trade-Off Summary</h4><div className="space-y-2 text-sm text-brand-gray">{tradeoffs.map((t,i)=><p key={i}>• {typeof t === 'string' ? t : JSON.stringify(t)}</p>)}</div></div>}
+                {alternatives.length > 0 && <div className="glass-card p-6 rounded-3xl"><h4 className="text-sm font-bold text-white mb-4">{t('debt_alternatives')}</h4><div className="space-y-3">{alternatives.map((a,i)=><div key={a.scenario_id || i} className="flex flex-wrap justify-between gap-3 bg-white/[0.03] p-4 rounded-2xl text-sm"><span className="font-semibold text-white">#{a.rank ?? i+2} · SAR {Number(a.decision?.amount ?? 0).toLocaleString()} / {a.decision?.duration_months ?? '-'}m</span><span className="text-brand-gray">Score {a.scenario_score ?? '-'} · Risk {a.risk_level ?? '-'} · Payment SAR {Number(a.monthly_payment ?? 0).toLocaleString()}</span></div>)}</div></div>}
+                {tradeoffs.length > 0 && <div className="glass-card p-6 rounded-3xl"><h4 className="text-sm font-bold text-white mb-4">{t('debt_tradeoffs')}</h4><div className="space-y-2 text-sm text-brand-gray">{tradeoffs.map((t,i)=><p key={i}>• {typeof t === 'string' ? t : JSON.stringify(t)}</p>)}</div></div>}
               </div>;
             })()}
           </div>

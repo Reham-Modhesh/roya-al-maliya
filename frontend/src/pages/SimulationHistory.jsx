@@ -60,7 +60,9 @@ export default function SimulationHistory({ simHistory, onShowResult }) {
                   <div className="w-8 h-8 bg-[#0abfb8]/15 rounded-xl flex items-center justify-center">
                     <AlertCircle className="w-4 h-4 text-[#0abfb8]" />
                   </div>
-                  <span className="text-sm font-medium text-white">{item.type}</span>
+                  <span className="text-sm font-medium text-white">
+                    {t(`sim_type_${item.type}`) || item.type}
+                  </span>
                 </div>
 
                 {/* Risk */}
@@ -68,7 +70,7 @@ export default function SimulationHistory({ simHistory, onShowResult }) {
                   <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${
                     RISK_STYLE[item.riskLevel] || RISK_STYLE.Medium
                   }`}>
-                    {item.riskLevel}
+                    {t(`hist_risk_${item.riskLevel}`) || item.riskLevel}
                   </span>
                 </div>
 

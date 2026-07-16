@@ -380,6 +380,83 @@ const en = {
   land_art6_cat: 'AI & Finance', land_art6_read: '8 min read',
   land_art6_title: 'What is a Financial Digital Twin and Why Does It Matter?',
   land_art6_excerpt: 'The technology that powers Roa Financial explained in plain language — and why it represents the biggest leap in personal finance since the spreadsheet.',
+
+  // ── Cities ────────────────────────────────────────────────────────────────────
+  city_riyadh: 'Riyadh', city_jeddah: 'Jeddah', city_makkah: 'Makkah', city_madinah: 'Madinah',
+  city_dammam: 'Dammam', city_khobar: 'Khobar', city_dhahran: 'Dhahran', city_taif: 'Taif',
+  city_tabuk: 'Tabuk', city_abha: 'Abha', city_hail: 'Hail', city_qassim: 'Qassim',
+  city_mecca: 'Mecca', city_medina: 'Medina', city_other: 'Other',
+
+  // ── Simulation history type / risk labels ─────────────────────────────────────
+  sim_type_HomePurchase: 'Home Purchase', sim_type_Loan: 'Loan',
+  sim_type_CarPurchase: 'Car Purchase', sim_type_Investment: 'Investment',
+  sim_type_Education: 'Education', sim_type_Entertainment: 'Entertainment',
+  hist_risk_Low: 'Low', hist_risk_Medium: 'Medium', hist_risk_High: 'High',
+
+  // ── Entertainment form ────────────────────────────────────────────────────────
+  ent_back: 'Back', ent_title: 'Entertainment Budget Planner',
+  ent_subtitle: 'Enter how much you plan to spend per category and see the cashflow impact',
+  ent_total_budget: 'Total Entertainment Budget', ent_net: 'Net After Entertainment', ent_mo: '/ mo',
+  ent_pct_income: '{pct}% of monthly income',
+  ent_savings_warn: '⚠ Savings last {months} mo',
+  ent_safe: "Your entertainment budget leaves you SAR {amount} in the green each month. That's {pct}% of income — within healthy limits if under 30%.",
+  ent_danger: 'This budget exceeds your monthly surplus by SAR {amount}. At this rate your savings would run out in about {months} months. Consider reducing allocations above.',
+  ent_cat_dining: 'Dining & Restaurants', ent_cat_travel: 'Travel & Holidays',
+  ent_cat_sports: 'Sports & Fitness', ent_cat_subscriptions: 'Subscriptions',
+  ent_cat_shopping: 'Shopping & Retail', ent_cat_events: 'Events & Outings',
+
+  // ── Education form ────────────────────────────────────────────────────────────
+  edu_back: 'Back', edu_title: 'Education Financing Simulation',
+  edu_subtitle: 'Compare education funding strategies and their long-term financial impact',
+  edu_degree_label: 'Degree / Program Type', edu_institution_label: 'Institution Name (optional)',
+  edu_institution_ph: 'e.g. King Abdulaziz University',
+  edu_tuition_label: 'Tuition per Year (SAR)', edu_tuition_ph: 'e.g. 20,000',
+  edu_duration_label: 'Program Duration', edu_total_cost: 'Total Program Cost',
+  edu_rate_label: 'Education Loan Interest Rate (%)',
+  edu_simulate: 'Simulating…', edu_run: 'Run Simulation',
+  edu_err_tuition: 'Please enter annual tuition cost.',
+  edu_err_total: 'Total program cost must be greater than 0.',
+  edu_deg_bachelor: "Bachelor's Degree", edu_deg_master: "Master's Degree",
+  edu_deg_diploma: 'Diploma / Certificate', edu_deg_phd: 'PhD',
+  edu_deg_professional: 'Professional Course', edu_deg_other: 'Other',
+  edu_yr: 'year', edu_yrs: 'years',
+
+  // ── Old Invest tab (Invest sidebar entry) ─────────────────────────────────────
+  old_inv_title: 'AI Investment Suitability',
+  old_inv_sub: 'Analyze your financial profile and receive a personalized investment strategy.',
+  old_inv_badge: 'AI Decision Engine', old_inv_profile_title: 'Investment Profile Analysis',
+  old_inv_profile_sub: 'The AI engine evaluates your income, expenses, savings, debt, credit score, age, and financial health.',
+  old_inv_income: 'Monthly Income', old_inv_expenses: 'Monthly Expenses',
+  old_inv_savings: 'Current Savings', old_inv_health: 'Financial Health',
+  old_inv_analyzing: 'Analyzing Investment Profile...', old_inv_btn: 'Analyze Investment Suitability',
+  old_inv_decision: 'AI Investment Decision', old_inv_investor: 'Investor',
+  old_inv_suit_score: 'Suitability Score', old_inv_ai_rec: 'AI Recommendation',
+  old_inv_rec_monthly: 'Recommended Monthly Investment', old_inv_rate: 'Investment Rate',
+  old_inv_alloc: 'Recommended Asset Allocation',
+
+  // ── Budget tab ────────────────────────────────────────────────────────────────
+  bud_title: 'Monthly Budget Analytics',
+  bud_sub: 'Set, track, and optimize category spending limits.',
+  bud_currency: 'Currency: SAR', bud_total_label: 'Total Monthly Budget',
+  bud_spent_of: 'spent of', bud_over: 'Over Budget', bud_within: 'Within Budget',
+  bud_pct_used: '% Used', bud_limit: '% Limit',
+  bud_cat_title: 'Category Budget Allocations',
+  bud_edit_limit: 'Edit limit', bud_save: 'Save', bud_cancel: 'Cancel',
+  bud_allocation_ph: 'Allocation',
+
+  // ── Debt Manager tab ──────────────────────────────────────────────────────────
+  debt_title: 'AI Debt Manager',
+  debt_sub: 'Compare multiple loan amounts and durations using the profile-aware decision engine.',
+  debt_amounts: 'Loan Amounts (comma separated)', debt_durations: 'Durations in Months',
+  debt_interest: 'Interest Rate (%)', debt_purpose: 'Purpose',
+  debt_p_general: 'General', debt_p_car: 'Car', debt_p_home: 'Home',
+  debt_p_edu: 'Education', debt_p_biz: 'Business',
+  debt_comparing: 'Comparing Scenarios...', debt_compare: 'Compare Loan Scenarios',
+  debt_no_best: 'The API returned results, but no best scenario was found.',
+  debt_recommended: 'Recommended Scenario', debt_over: 'over', debt_months: 'months',
+  debt_score: 'Scenario Score', debt_monthly_pay: 'Monthly Payment',
+  debt_risk_lbl: 'Risk', debt_stability: 'Stability', debt_total_int: 'Total Interest',
+  debt_alternatives: 'Near-Optimal Alternatives', debt_tradeoffs: 'Trade-Off Summary',
 };
 
 const ar = {
@@ -757,6 +834,83 @@ const ar = {
   land_art6_cat: 'الذكاء الاصطناعي والمال', land_art6_read: '8 دقائق',
   land_art6_title: 'ما هو التوأم المالي الرقمي ولماذا يهمك؟',
   land_art6_excerpt: 'شرح التقنية التي تدعم رؤية المالية بلغة بسيطة — ولماذا تمثل أكبر قفزة في التمويل الشخصي منذ اختراع جدول البيانات.',
+
+  // ── Cities ────────────────────────────────────────────────────────────────────
+  city_riyadh: 'الرياض', city_jeddah: 'جدة', city_makkah: 'مكة المكرمة', city_madinah: 'المدينة المنورة',
+  city_dammam: 'الدمام', city_khobar: 'الخبر', city_dhahran: 'الظهران', city_taif: 'الطائف',
+  city_tabuk: 'تبوك', city_abha: 'أبها', city_hail: 'حائل', city_qassim: 'القصيم',
+  city_mecca: 'مكة المكرمة', city_medina: 'المدينة المنورة', city_other: 'أخرى',
+
+  // ── Simulation history type / risk labels ─────────────────────────────────────
+  sim_type_HomePurchase: 'شراء منزل', sim_type_Loan: 'قرض',
+  sim_type_CarPurchase: 'شراء سيارة', sim_type_Investment: 'استثمار',
+  sim_type_Education: 'تعليم', sim_type_Entertainment: 'ترفيه',
+  hist_risk_Low: 'منخفض', hist_risk_Medium: 'متوسط', hist_risk_High: 'عالٍ',
+
+  // ── Entertainment form ────────────────────────────────────────────────────────
+  ent_back: 'رجوع', ent_title: 'مخطط ميزانية الترفيه',
+  ent_subtitle: 'أدخل ما تخطط لإنفاقه لكل فئة وشاهد تأثيره على التدفق النقدي',
+  ent_total_budget: 'إجمالي ميزانية الترفيه', ent_net: 'الصافي بعد الترفيه', ent_mo: '/ شهر',
+  ent_pct_income: '{pct}% من الدخل الشهري',
+  ent_savings_warn: '⚠ المدخرات تنتهي خلال {months} شهر',
+  ent_safe: 'ميزانيتك الترفيهية تُبقي لك {amount} ريال فائضاً شهرياً. هذا {pct}% من الدخل — ضمن الحدود الصحية إذا كان أقل من 30%.',
+  ent_danger: 'هذه الميزانية تتجاوز فائضك الشهري بمقدار {amount} ريال. بهذا المعدل ستنفد مدخراتك خلال {months} شهر. فكّر في تقليل التخصيصات.',
+  ent_cat_dining: 'المطاعم والمأكولات', ent_cat_travel: 'السفر والإجازات',
+  ent_cat_sports: 'الرياضة واللياقة', ent_cat_subscriptions: 'الاشتراكات',
+  ent_cat_shopping: 'التسوق والمحلات', ent_cat_events: 'الفعاليات والنزهات',
+
+  // ── Education form ────────────────────────────────────────────────────────────
+  edu_back: 'رجوع', edu_title: 'محاكاة تمويل التعليم',
+  edu_subtitle: 'قارن استراتيجيات تمويل التعليم وتأثيرها المالي على المدى البعيد',
+  edu_degree_label: 'نوع الدرجة / البرنامج', edu_institution_label: 'اسم المؤسسة (اختياري)',
+  edu_institution_ph: 'مثال: جامعة الملك عبدالعزيز',
+  edu_tuition_label: 'الرسوم الدراسية سنوياً (ريال)', edu_tuition_ph: 'مثال: 20,000',
+  edu_duration_label: 'مدة البرنامج', edu_total_cost: 'إجمالي تكلفة البرنامج',
+  edu_rate_label: 'معدل فائدة قرض التعليم (%)',
+  edu_simulate: 'جارٍ المحاكاة...', edu_run: 'تشغيل المحاكاة',
+  edu_err_tuition: 'يرجى إدخال تكلفة الرسوم الدراسية السنوية.',
+  edu_err_total: 'يجب أن تكون تكلفة البرنامج الإجمالية أكبر من صفر.',
+  edu_deg_bachelor: 'بكالوريوس', edu_deg_master: 'ماجستير',
+  edu_deg_diploma: 'دبلوم / شهادة', edu_deg_phd: 'دكتوراه',
+  edu_deg_professional: 'دورة مهنية', edu_deg_other: 'أخرى',
+  edu_yr: 'سنة', edu_yrs: 'سنوات',
+
+  // ── Old Invest tab ────────────────────────────────────────────────────────────
+  old_inv_title: 'ملاءمة الاستثمار بالذكاء الاصطناعي',
+  old_inv_sub: 'حلّل ملفك المالي واحصل على استراتيجية استثمار مخصصة.',
+  old_inv_badge: 'محرك القرار الذكي', old_inv_profile_title: 'تحليل ملف الاستثمار',
+  old_inv_profile_sub: 'يقيّم محرك الذكاء الاصطناعي دخلك ومصروفاتك ومدخراتك وديونك ودرجة ائتمانك وعمرك وصحتك المالية.',
+  old_inv_income: 'الدخل الشهري', old_inv_expenses: 'المصروفات الشهرية',
+  old_inv_savings: 'المدخرات الحالية', old_inv_health: 'الصحة المالية',
+  old_inv_analyzing: 'جارٍ تحليل ملف الاستثمار...', old_inv_btn: 'تحليل ملاءمة الاستثمار',
+  old_inv_decision: 'قرار الاستثمار الذكي', old_inv_investor: 'مستثمر',
+  old_inv_suit_score: 'درجة الملاءمة', old_inv_ai_rec: 'توصية الذكاء الاصطناعي',
+  old_inv_rec_monthly: 'الاستثمار الشهري المقترح', old_inv_rate: 'معدل الاستثمار',
+  old_inv_alloc: 'توزيع الأصول المقترح',
+
+  // ── Budget tab ────────────────────────────────────────────────────────────────
+  bud_title: 'تحليلات الميزانية الشهرية',
+  bud_sub: 'حدّد وتتبع وحسّن حدود الإنفاق لكل فئة.',
+  bud_currency: 'العملة: ريال', bud_total_label: 'إجمالي الميزانية الشهرية',
+  bud_spent_of: 'أُنفق من', bud_over: 'تجاوز الميزانية', bud_within: 'ضمن الميزانية',
+  bud_pct_used: '% مستخدم', bud_limit: '% الحد',
+  bud_cat_title: 'تخصيصات ميزانية الفئات',
+  bud_edit_limit: 'تعديل الحد', bud_save: 'حفظ', bud_cancel: 'إلغاء',
+  bud_allocation_ph: 'التخصيص',
+
+  // ── Debt Manager tab ──────────────────────────────────────────────────────────
+  debt_title: 'مدير الديون الذكي',
+  debt_sub: 'قارن مبالغ وآجال قروض متعددة باستخدام محرك القرار.',
+  debt_amounts: 'مبالغ القروض (مفصولة بفاصلة)', debt_durations: 'المدد بالأشهر',
+  debt_interest: 'معدل الفائدة (%)', debt_purpose: 'الغرض',
+  debt_p_general: 'عام', debt_p_car: 'سيارة', debt_p_home: 'منزل',
+  debt_p_edu: 'تعليم', debt_p_biz: 'أعمال',
+  debt_comparing: 'جارٍ مقارنة السيناريوهات...', debt_compare: 'مقارنة سيناريوهات القروض',
+  debt_no_best: 'أعادت الواجهة البرمجية نتائج ولكن لم يُعثر على أفضل سيناريو.',
+  debt_recommended: 'السيناريو الموصى به', debt_over: 'على مدى', debt_months: 'شهراً',
+  debt_score: 'درجة السيناريو', debt_monthly_pay: 'القسط الشهري',
+  debt_risk_lbl: 'المخاطرة', debt_stability: 'الاستقرار', debt_total_int: 'إجمالي الفائدة',
+  debt_alternatives: 'البدائل المتقاربة', debt_tradeoffs: 'ملخص المقايضات',
 };
 
 export const translations = { en, ar };

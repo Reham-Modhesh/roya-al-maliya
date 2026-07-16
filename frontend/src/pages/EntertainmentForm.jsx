@@ -1,16 +1,19 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowLeft, TrendingDown, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
-
-const CATEGORIES = [
-  { key: 'dining',        label: 'Dining & Restaurants', color: '#f59e0b', default: 0 },
-  { key: 'travel',        label: 'Travel & Holidays',    color: '#3b82f6', default: 0 },
-  { key: 'sports',        label: 'Sports & Fitness',     color: '#10b981', default: 0 },
-  { key: 'subscriptions', label: 'Subscriptions',        color: '#8b5cf6', default: 0 },
-  { key: 'shopping',      label: 'Shopping & Retail',    color: '#ef4444', default: 0 },
-  { key: 'events',        label: 'Events & Outings',     color: '#f97316', default: 0 },
-];
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function EntertainmentForm({ userProfile, cashflow, onBack }) {
+  const { t } = useLanguage();
+
+  const CATEGORIES = [
+    { key: 'dining',        labelKey: 'ent_cat_dining',         color: '#f59e0b', default: 0 },
+    { key: 'travel',        labelKey: 'ent_cat_travel',         color: '#3b82f6', default: 0 },
+    { key: 'sports',        labelKey: 'ent_cat_sports',         color: '#10b981', default: 0 },
+    { key: 'subscriptions', labelKey: 'ent_cat_subscriptions',  color: '#8b5cf6', default: 0 },
+    { key: 'shopping',      labelKey: 'ent_cat_shopping',       color: '#ef4444', default: 0 },
+    { key: 'events',        labelKey: 'ent_cat_events',         color: '#f97316', default: 0 },
+  ];
+
   const [allocations, setAllocations] = useState(() =>
     Object.fromEntries(CATEGORIES.map(c => [c.key, c.default]))
   );
@@ -31,15 +34,18 @@ export default function EntertainmentForm({ userProfile, cashflow, onBack }) {
   const bgColor    = isSafe ? '#0abfb8' : '#ef4444';
   const BudgetIcon = isSafe ? TrendingUp : TrendingDown;
 
+  const applyVars = (str, vars) =>
+    Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), str);
+
   return (
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-white/40 hover:text-white mb-6 text-sm cursor-pointer transition">
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t('ent_back')}
         </button>
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-white">Entertainment Budget Planner</h1>
-          <p className="text-white/40 text-sm mt-1">Enter how much you plan to spend per category and see the cashflow impact</p>
+          <h1 className="text-2xl font-bold text-white">{t('ent_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('ent_subtitle')}</p>
         </div>
 
         {/* Live summary */}
@@ -49,17 +55,24 @@ export default function EntertainmentForm({ userProfile, cashflow, onBack }) {
               <BudgetIcon className="w-6 h-6" style={{ color: bgColor }} />
             </div>
             <div className="flex-1">
-              <p className="text-xs text-white/40 mb-0.5">Total Entertainment Budget</p>
-              <p className="text-2xl font-bold text-white">SAR {totalBudget.toLocaleString()}<span className="text-sm font-normal text-white/40 ml-1">/ mo</span></p>
-              <p className="text-xs mt-0.5" style={{ color: bgColor }}>{pctOfIncome}% of monthly income</p>
+              <p className="text-xs text-white/40 mb-0.5">{t('ent_total_budget')}</p>
+              <p className="text-2xl font-bold text-white">
+                SAR {totalBudget.toLocaleString()}
+                <span className="text-sm font-normal text-white/40 ml-1">{t('ent_mo')}</span>
+              </p>
+              <p className="text-xs mt-0.5" style={{ color: bgColor }}>
+                {applyVars(t('ent_pct_income'), { pct: pctOfIncome })}
+              </p>
             </div>
             <div className="text-right">
-              <p className="text-xs text-white/40 mb-0.5">Net After Entertainment</p>
+              <p className="text-xs text-white/40 mb-0.5">{t('ent_net')}</p>
               <p className="text-lg font-bold" style={{ color: bgColor }}>
                 {newNet >= 0 ? '+' : ''}SAR {Math.round(newNet).toLocaleString()}
               </p>
               {monthsToZero && (
-                <p className="text-xs text-red-400 mt-0.5">⚠ Savings last {monthsToZero} mo</p>
+                <p className="text-xs text-red-400 mt-0.5">
+                  {applyVars(t('ent_savings_warn'), { months: monthsToZero })}
+                </p>
               )}
             </div>
           </div>
@@ -73,7 +86,7 @@ export default function EntertainmentForm({ userProfile, cashflow, onBack }) {
             return (
               <div key={cat.key}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-white/50">{cat.label}</label>
+                  <label className="text-xs font-semibold text-white/50">{t(cat.labelKey)}</label>
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs text-white/30">SAR</span>
                     <input type="number" min="0" value={allocations[cat.key]}
@@ -96,8 +109,8 @@ export default function EntertainmentForm({ userProfile, cashflow, onBack }) {
             : <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />}
           <p className="text-sm leading-relaxed" style={{ color: isSafe ? '#0abfb8' : '#f87171' }}>
             {isSafe
-              ? `Your entertainment budget leaves you SAR ${Math.round(newNet).toLocaleString()} in the green each month. That's ${pctOfIncome}% of income — within healthy limits if under 30%.`
-              : `This budget exceeds your monthly surplus by SAR ${Math.round(Math.abs(newNet)).toLocaleString()}. At this rate your savings would run out in about ${monthsToZero} months. Consider reducing allocations above.`}
+              ? applyVars(t('ent_safe'), { amount: Math.round(newNet).toLocaleString(), pct: pctOfIncome })
+              : applyVars(t('ent_danger'), { amount: Math.round(Math.abs(newNet)).toLocaleString(), months: monthsToZero })}
           </p>
         </div>
       </div>
