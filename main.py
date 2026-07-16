@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import pickle
 import joblib
 import pandas as pd
@@ -9,7 +10,7 @@ from passlib.context import CryptContext
 from sqlalchemy import text
 
 from database import engine, SessionLocal
-from models import Base, UserProfile, Expense
+from models import Base, UserProfile, Expense, Simulation
 from investment_suitability_engine import InvestmentSuitabilityEngine
 from contextlib import asynccontextmanager
 from typing import Dict, Any, List, Optional
@@ -1562,6 +1563,67 @@ async def analyze_investment(
             status_code=500,
             detail=f"Investment analysis failed: {error}",
         )
+
+# ==============================================================
+# SIMULATION HISTORY ENDPOINTS
+# ==============================================================
+
+class SaveSimulationRequest(BaseModel):
+    sim_type:    str
+    risk_level:  Optional[str] = None
+    result_json: str   # JSON string of the full API result
+    form_json:   Optional[str] = None  # JSON string of form inputs
+
+
+@app.post("/api/users/{user_id}/simulations")
+async def save_simulation(user_id: int, request: SaveSimulationRequest):
+    """Persist a completed simulation to the database."""
+    db = SessionLocal()
+    try:
+        sim = Simulation(
+            user_id     = user_id,
+            sim_type    = request.sim_type,
+            risk_level  = request.risk_level,
+            result_json = request.result_json,
+            form_json   = request.form_json,
+        )
+        db.add(sim)
+        db.commit()
+        db.refresh(sim)
+        return {"status": "ok", "id": sim.id}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to save simulation: {e}")
+    finally:
+        db.close()
+
+
+@app.get("/api/users/{user_id}/simulations")
+async def get_simulations(user_id: int, limit: int = 20):
+    """Return a user's simulation history, newest first."""
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(Simulation)
+            .filter(Simulation.user_id == user_id)
+            .order_by(Simulation.created_at.desc())
+            .limit(limit)
+            .all()
+        )
+        return [
+            {
+                "id":         r.id,
+                "type":       r.sim_type,
+                "riskLevel":  r.risk_level,
+                "date":       r.created_at.isoformat(),
+                "result":     json.loads(r.result_json),
+                "formData":   json.loads(r.form_json) if r.form_json else None,
+            }
+            for r in rows
+        ]
+    finally:
+        db.close()
+
 
 # ==============================================================
 # LOCAL DEVELOPMENT SERVER

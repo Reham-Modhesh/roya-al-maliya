@@ -294,6 +294,35 @@ categorize: async (description) => {
       throw new Error(getErrorMessage(error));
     }
   },
+
+  // =========================================================
+  // 9. SIMULATION HISTORY (server-side persistence)
+  // =========================================================
+  saveSimulation: async (userId, { simType, riskLevel, result, formData }) => {
+    try {
+      const response = await apiClient.post(`/api/users/${userId}/simulations`, {
+        sim_type:    simType,
+        risk_level:  riskLevel || null,
+        result_json: JSON.stringify(result),
+        form_json:   formData ? JSON.stringify(formData) : null,
+      });
+      return response.data;
+    } catch (error) {
+      // Non-fatal — caller should handle gracefully
+      console.warn('saveSimulation failed:', getErrorMessage(error));
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  getSimulations: async (userId, limit = 20) => {
+    try {
+      const response = await apiClient.get(`/api/users/${userId}/simulations`, { params: { limit } });
+      return response.data; // array of history entries
+    } catch (error) {
+      console.warn('getSimulations failed:', getErrorMessage(error));
+      return [];
+    }
+  },
 };
 
 export default apiClient;

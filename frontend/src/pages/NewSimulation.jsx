@@ -10,16 +10,29 @@ const SIM_TYPES = [
   { id: 'Education',     label: 'Education',         icon: BookOpen,   color: '#ef4444', bg: '#ef444415', desc: 'Budget for tuition & education costs' },
 ];
 
-export default function NewSimulation({ onSelectHomePurchase }) {
+export default function NewSimulation({
+  onSelectHomePurchase,
+  onSelectLoan,
+  onSelectCarPurchase,
+  onSelectInvestment,
+  onSelectEducation,
+  onSelectEntertainment,
+}) {
   const [toast, setToast] = useState('');
 
+  const HANDLERS = {
+    HomePurchase:  onSelectHomePurchase,
+    Loan:          onSelectLoan,
+    CarPurchase:   onSelectCarPurchase,
+    Investment:    onSelectInvestment,
+    Education:     onSelectEducation,
+    Entertainment: onSelectEntertainment,
+  };
+
   const handleSelect = (id) => {
-    if (id === 'HomePurchase') {
-      onSelectHomePurchase();
-    } else {
-      setToast('This simulation type is coming soon!');
-      setTimeout(() => setToast(''), 3000);
-    }
+    const handler = HANDLERS[id];
+    if (handler) { handler(); }
+    else { setToast('This simulation type is coming soon!'); setTimeout(() => setToast(''), 3000); }
   };
 
   return (

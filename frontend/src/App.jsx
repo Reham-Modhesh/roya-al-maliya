@@ -6,6 +6,11 @@ import AdminPanel from "./pages/AdminPanel";
 import Overview from "./pages/Overview";
 import NewSimulation from "./pages/NewSimulation";
 import HomePurchaseForm from "./pages/HomePurchaseForm";
+import LoanForm from "./pages/LoanForm";
+import CarPurchaseForm from "./pages/CarPurchaseForm";
+import InvestmentForm from "./pages/InvestmentForm";
+import EducationForm from "./pages/EducationForm";
+import EntertainmentForm from "./pages/EntertainmentForm";
 import SimulationResults from "./pages/SimulationResults";
 import ScenarioComparison from "./pages/ScenarioComparison";
 import SimulationHistory from "./pages/SimulationHistory";
@@ -211,16 +216,27 @@ useEffect(() => {
   localStorage.setItem('roya_active_tab', activeTab);
 }, [activeTab]);
 
-// Reload user-scoped simulation history each time a user signs in
+// Reload simulation history from server (+ localStorage fallback) on sign-in
 useEffect(() => {
   if (currentView === 'dashboard') {
     const uid = localStorage.getItem('roya_user_id');
-    if (uid) {
+    if (!uid) return;
+    // Load from server; fall back to localStorage if server fails
+    apiService.getSimulations(uid).then(serverHistory => {
+      if (serverHistory && serverHistory.length > 0) {
+        setSimulationHistory(serverHistory);
+      } else {
+        try {
+          const local = JSON.parse(localStorage.getItem(`roya_sim_history_${uid}`) || '[]');
+          setSimulationHistory(local);
+        } catch { setSimulationHistory([]); }
+      }
+    }).catch(() => {
       try {
-        const stored = JSON.parse(localStorage.getItem(`roya_sim_history_${uid}`) || '[]');
-        setSimulationHistory(stored);
+        const local = JSON.parse(localStorage.getItem(`roya_sim_history_${uid}`) || '[]');
+        setSimulationHistory(local);
       } catch { setSimulationHistory([]); }
-    }
+    });
   }
 }, [currentView]);
 
@@ -1145,21 +1161,19 @@ const handleSignOut = () => {
   });
 };
 
-  // ── Simulation complete handler (called by HomePurchaseForm) ────────────────
+  // ── Simulation complete handler (loan-type sims → SimResults page) ──────────
   const handleSimComplete = (result, formData) => {
     setHomePurchaseResult(result);
     setHomePurchaseFormData(formData);
     const scenarios = result?.result?.ranked_scenarios ?? [];
-    const riskRaw = scenarios[0]?.risk_level ?? 'MEDIUM';
+    const riskRaw   = scenarios[0]?.risk_level ?? 'MEDIUM';
     const riskLabel = riskRaw.charAt(0).toUpperCase() + riskRaw.slice(1).toLowerCase();
+    const simType   = formData?.type || 'Home Purchase';
     const entry = {
-      id: Date.now(),
-      type: 'Home Purchase',
-      riskLevel: riskLabel,
-      date: new Date().toISOString(),
-      result,
-      formData,
+      id: Date.now(), type: simType, riskLevel: riskLabel,
+      date: new Date().toISOString(), result, formData,
     };
+    // Persist locally
     setSimulationHistory(prev => {
       const uid = localStorage.getItem('roya_user_id');
       const key = uid ? `roya_sim_history_${uid}` : 'roya_sim_history_guest';
@@ -1167,7 +1181,34 @@ const handleSignOut = () => {
       localStorage.setItem(key, JSON.stringify(updated));
       return updated;
     });
+    // Fire-and-forget server save
+    const uid = localStorage.getItem('roya_user_id');
+    if (uid) {
+      apiService.saveSimulation(uid, {
+        simType: simType, riskLevel: riskLabel, result, formData,
+      }).catch(() => {}); // non-fatal
+    }
     setActiveTab('SimResults');
+  };
+
+  // ── Investment simulation complete (inline results, still save to history) ──
+  const handleInvSimComplete = (result, formData) => {
+    const uid = localStorage.getItem('roya_user_id');
+    const entry = {
+      id: Date.now(), type: 'Investment', riskLevel: result?.result?.risk_profile || 'N/A',
+      date: new Date().toISOString(), result, formData,
+    };
+    setSimulationHistory(prev => {
+      const key = uid ? `roya_sim_history_${uid}` : 'roya_sim_history_guest';
+      const updated = [entry, ...prev].slice(0, 20);
+      localStorage.setItem(key, JSON.stringify(updated));
+      return updated;
+    });
+    if (uid) {
+      apiService.saveSimulation(uid, {
+        simType: 'Investment', riskLevel: entry.riskLevel, result, formData,
+      }).catch(() => {});
+    }
   };
 
   // Sign-in handler
@@ -1604,7 +1645,7 @@ if (currentView === "landing") {
             { name: 'FinancialInfo',    label: 'Financial Information',  icon: BarChart2  },
           ].map(({ name, label, icon: Icon }) => {
             // Highlight NewSim during the simulation sub-flow
-            const SIM_SUB = ['SimForm', 'SimResults', 'ScenarioComparison'];
+            const SIM_SUB = ['SimForm','LoanForm','CarForm','InvForm','EduForm','EntertainForm','SimResults','ScenarioComparison'];
             const isActive = activeTab === name || (name === 'NewSim' && SIM_SUB.includes(activeTab));
             return (
               <button
@@ -1708,7 +1749,52 @@ if (currentView === "landing") {
 
         {/* ── Simulation system pages ─────────────────────────────────────── */}
         {activeTab === 'NewSim' && (
-          <NewSimulation onSelectHomePurchase={() => setActiveTab('SimForm')} />
+          <NewSimulation
+            onSelectHomePurchase={() => setActiveTab('SimForm')}
+            onSelectLoan={() => setActiveTab('LoanForm')}
+            onSelectCarPurchase={() => setActiveTab('CarForm')}
+            onSelectInvestment={() => setActiveTab('InvForm')}
+            onSelectEducation={() => setActiveTab('EduForm')}
+            onSelectEntertainment={() => setActiveTab('EntertainForm')}
+          />
+        )}
+        {activeTab === 'LoanForm' && (
+          <LoanForm
+            userProfile={userProfile} cashflow={cashflow} liabilities={liabilities}
+            healthScore={healthScore} creditClass={creditClass}
+            onSimulationComplete={handleSimComplete}
+            onBack={() => setActiveTab('NewSim')}
+          />
+        )}
+        {activeTab === 'CarForm' && (
+          <CarPurchaseForm
+            userProfile={userProfile} cashflow={cashflow} liabilities={liabilities}
+            healthScore={healthScore} creditClass={creditClass}
+            onSimulationComplete={handleSimComplete}
+            onBack={() => setActiveTab('NewSim')}
+          />
+        )}
+        {activeTab === 'InvForm' && (
+          <InvestmentForm
+            userProfile={userProfile} cashflow={cashflow} liabilities={liabilities}
+            healthScore={healthScore} creditClass={creditClass}
+            onSimulationComplete={handleInvSimComplete}
+            onBack={() => setActiveTab('NewSim')}
+          />
+        )}
+        {activeTab === 'EduForm' && (
+          <EducationForm
+            userProfile={userProfile} cashflow={cashflow} liabilities={liabilities}
+            healthScore={healthScore} creditClass={creditClass}
+            onSimulationComplete={handleSimComplete}
+            onBack={() => setActiveTab('NewSim')}
+          />
+        )}
+        {activeTab === 'EntertainForm' && (
+          <EntertainmentForm
+            userProfile={userProfile} cashflow={cashflow}
+            onBack={() => setActiveTab('NewSim')}
+          />
         )}
         {activeTab === 'SimForm' && (
           <HomePurchaseForm

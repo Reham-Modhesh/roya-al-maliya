@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Text
 from datetime import datetime
 
 from database import Base
@@ -44,3 +44,15 @@ class Expense(Base):
     category = Column(String, nullable=False)
     confidence = Column(Float, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Simulation(Base):
+    __tablename__ = "simulations"
+
+    id          = Column(Integer, primary_key=True, index=True)
+    user_id     = Column(Integer, ForeignKey("user_profiles.id"), nullable=False, index=True)
+    sim_type    = Column(String, nullable=False)   # 'Home Purchase', 'Loan', 'Car Purchase', etc.
+    risk_level  = Column(String, nullable=True)    # 'Low', 'Medium', 'High'
+    result_json = Column(Text, nullable=False)     # JSON-serialised API result
+    form_json   = Column(Text, nullable=True)      # JSON-serialised form inputs
+    created_at  = Column(DateTime, default=datetime.utcnow)

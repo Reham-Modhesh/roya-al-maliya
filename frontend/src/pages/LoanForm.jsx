@@ -1,0 +1,115 @@
+import React, { useState } from 'react';
+import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { apiService } from '../services/api';
+
+const PURPOSES = ['Personal Finance', 'Medical Expenses', 'Home Renovation', 'Wedding', 'Travel', 'Electronics', 'Business', 'Other'];
+const TERMS = [
+  { label: '12 months (1 yr)',  months: 12  },
+  { label: '24 months (2 yrs)', months: 24  },
+  { label: '36 months (3 yrs)', months: 36  },
+  { label: '48 months (4 yrs)', months: 48  },
+  { label: '60 months (5 yrs)', months: 60  },
+];
+const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
+
+export default function LoanForm({ userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack }) {
+  const [form, setForm] = useState({ purpose: 'Personal Finance', loanAmount: '', loanTermMonths: 36, interestRate: '7.5' });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+  const monthlyIncome   = cashflow.income  || (Number(userProfile.income) / 12) || 0;
+  const monthlyExpenses = cashflow.expenses || 0;
+  const savings         = Number(userProfile.savings) || 0;
+  const debt            = Number(userProfile.debt) || 0;
+  const age             = Number(userProfile.age) || 30;
+
+  const profile = {
+    monthly_income: monthlyIncome, monthly_expenses: monthlyExpenses,
+    current_savings: savings, current_debt: debt,
+    monthly_debt_payments: liabilities.monthlyPayment || 0,
+    credit_score: CREDIT_MAP[creditClass] || 680, age,
+    home_ownership: 1, dependents: 0,
+  };
+
+  const handleSubmit = async () => {
+    const amount = parseFloat(form.loanAmount);
+    if (!amount || amount <= 0) { setError('Please enter a valid loan amount.'); return; }
+    setLoading(true); setError('');
+    try {
+      const a1 = Math.round(amount), a2 = Math.round(amount * 0.75), a3 = Math.round(amount * 1.25);
+      const amounts = [...new Set([a1, a2, a3])];
+      const result = await apiService.compareLoanScenarios({
+        profile, amounts,
+        durations_months: amounts.map(() => form.loanTermMonths),
+        interest_rate: parseFloat(form.interestRate) / 100,
+        decision_purpose: 'personal_loan',
+      });
+      onSimulationComplete(result, {
+        type: 'Loan', purpose: form.purpose,
+        loanAmount: amount, loanTermMonths: form.loanTermMonths,
+        scenarios: [
+          { label: 'Requested Amount', amount: a1 },
+          { label: '75% of Amount',    amount: a2 },
+          { label: '125% of Amount',   amount: a3 },
+        ],
+      });
+    } catch (err) {
+      setError('Simulation failed: ' + (err.message || 'Please try again.'));
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="flex-1 bg-[#f6f8fa] p-8">
+      <div className="max-w-xl mx-auto">
+        <button onClick={onBack} className="flex items-center gap-2 text-gray-400 hover:text-gray-600 mb-6 text-sm cursor-pointer transition">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+        <div className="mb-7">
+          <h1 className="text-2xl font-bold text-gray-800">Loan Simulation</h1>
+          <p className="text-gray-400 text-sm mt-1">Compare loan sizes and see the monthly payment impact on your finances</p>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">Loan Purpose</label>
+            <select value={form.purpose} onChange={e => set('purpose', e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#2a9d8f] bg-white cursor-pointer">
+              {PURPOSES.map(p => <option key={p}>{p}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">Loan Amount (SAR)</label>
+            <input type="number" placeholder="e.g. 50,000" value={form.loanAmount} onChange={e => set('loanAmount', e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#2a9d8f]" />
+            <p className="text-xs text-gray-400 mt-1">We'll also compare 75% and 125% of this amount</p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">Repayment Term</label>
+            <select value={form.loanTermMonths} onChange={e => set('loanTermMonths', parseInt(e.target.value))}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#2a9d8f] bg-white cursor-pointer">
+              {TERMS.map(t => <option key={t.months} value={t.months}>{t.label}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 mb-1.5">Annual Interest Rate (%)</label>
+            <input type="number" step="0.1" min="0" max="30" value={form.interestRate}
+              onChange={e => set('interestRate', e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#2a9d8f]" />
+          </div>
+
+          {error && <p className="text-red-500 text-xs">{error}</p>}
+
+          <button onClick={handleSubmit} disabled={loading}
+            className="w-full bg-[#1a4a56] text-white rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#2a9d8f] transition cursor-pointer disabled:opacity-50">
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Simulating…</> : <>Run Simulation <ChevronRight className="w-4 h-4" /></>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
