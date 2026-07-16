@@ -94,6 +94,9 @@ const [activeTab, setActiveTab] = useState(() => {
   });
 
   // Onboarding form state
+  // Sidebar collapse state
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   // Income edit state for Settings tab
   const [incomeEditing, setIncomeEditing] = useState(false);
   const [incomeEditVal, setIncomeEditVal] = useState('');
@@ -1648,11 +1651,15 @@ if (currentView === "landing") {
     <div className="flex h-screen overflow-hidden bg-[#07111d]">
       
       {/* ── Sidebar — Figma design ─────────────────────────────────────────── */}
-      <aside className="w-[220px] bg-[#1a4a56] flex flex-col shrink-0">
+      <aside className={`${sidebarCollapsed ? 'w-[68px]' : 'w-[220px]'} bg-[#1a4a56] flex flex-col shrink-0 transition-all duration-300 overflow-hidden`}>
 
         {/* Hamburger toggle */}
-        <div className="px-5 pt-6 pb-3">
-          <button className="text-white/60 hover:text-white transition">
+        <div className={`pt-6 pb-3 ${sidebarCollapsed ? 'flex justify-center' : 'px-5'}`}>
+          <button
+            onClick={() => setSidebarCollapsed(prev => !prev)}
+            className="text-white/60 hover:text-white transition cursor-pointer"
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
             <svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <line x1="0" y1="2"  x2="22" y2="2"/>
               <line x1="0" y1="9"  x2="22" y2="9"/>
@@ -1662,7 +1669,7 @@ if (currentView === "landing") {
         </div>
 
         {/* Primary navigation (matches Figma) */}
-        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 px-2 space-y-0.5 overflow-y-auto overflow-x-hidden">
           {[
             { name: 'Overview',         label: 'Overview',               icon: Home       },
             { name: 'NewSim',           label: 'New simulation',         icon: PlusCircle },
@@ -1677,14 +1684,17 @@ if (currentView === "landing") {
               <button
                 key={name}
                 onClick={() => setActiveTab(name)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                title={sidebarCollapsed ? label : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  sidebarCollapsed ? 'justify-center' : ''
+                } ${
                   isActive
                     ? 'bg-white/15 text-white'
                     : 'text-white/65 hover:text-white hover:bg-white/8'
                 }`}
               >
                 <Icon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-left">{label}</span>
+                {!sidebarCollapsed && <span className="truncate text-left">{label}</span>}
               </button>
             );
           })}
@@ -1693,7 +1703,7 @@ if (currentView === "landing") {
           <div className="border-t border-white/10 my-2" />
 
           {/* Legacy tools — existing functionality kept accessible */}
-          <p className="text-white/30 text-[10px] uppercase tracking-wider px-4 py-1">Tools</p>
+          {!sidebarCollapsed && <p className="text-white/30 text-[10px] uppercase tracking-wider px-4 py-1">Tools</p>}
           {[
             { name: 'Budget',       label: 'Budget Tracker', icon: PieChart  },
             { name: 'Debt Manager', label: 'Debt Manager',   icon: Sliders   },
@@ -1704,21 +1714,24 @@ if (currentView === "landing") {
               <button
                 key={name}
                 onClick={() => setActiveTab(name)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                title={sidebarCollapsed ? label : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  sidebarCollapsed ? 'justify-center' : ''
+                } ${
                   isActive
                     ? 'bg-white/15 text-white'
                     : 'text-white/50 hover:text-white hover:bg-white/8'
                 }`}
               >
                 <Icon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-left">{label}</span>
+                {!sidebarCollapsed && <span className="truncate text-left">{label}</span>}
               </button>
             );
           })}
         </nav>
 
         {/* Bottom section — Settings, Admin, Log Out */}
-        <div className="px-3 pb-6 border-t border-white/10 pt-3 space-y-0.5">
+        <div className="px-2 pb-6 border-t border-white/10 pt-3 space-y-0.5">
           {[
             { name: 'Profile', label: 'Settings', icon: Sliders },
             ...(userRole === 'admin' ? [{ name: 'Admin', label: 'Admin Panel', icon: Shield }] : []),
@@ -1728,23 +1741,29 @@ if (currentView === "landing") {
               <button
                 key={name}
                 onClick={() => setActiveTab(name)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                title={sidebarCollapsed ? label : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  sidebarCollapsed ? 'justify-center' : ''
+                } ${
                   isActive
                     ? 'bg-white/15 text-white'
                     : 'text-white/65 hover:text-white hover:bg-white/8'
                 }`}
               >
                 <Icon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate text-left">{label}</span>
+                {!sidebarCollapsed && <span className="truncate text-left">{label}</span>}
               </button>
             );
           })}
           <button
             onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-white/65 hover:text-white hover:bg-white/8 transition-all duration-200 cursor-pointer"
+            title={sidebarCollapsed ? 'Log Out' : undefined}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/65 hover:text-white hover:bg-white/8 transition-all duration-200 cursor-pointer ${
+              sidebarCollapsed ? 'justify-center' : ''
+            }`}
           >
             <LogOut className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate text-left">Log Out</span>
+            {!sidebarCollapsed && <span className="truncate text-left">Log Out</span>}
           </button>
         </div>
       </aside>
