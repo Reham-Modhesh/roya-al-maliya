@@ -139,7 +139,7 @@ export default function LandingPage({ onGetStarted, onLogin }) {
           </div>
 
           {/* Right: Dashboard mockup */}
-          <div className="flex-1 flex items-center justify-center relative min-h-[440px]">
+          <div className="flex-1 flex items-center justify-center relative min-h-[440px] pr-12">
             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[420px] h-32 pointer-events-none">
               <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[380px] h-12 rounded-full bg-[#0abfb8]/20 blur-2xl" />
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[340px] h-6 rounded-full bg-[#0abfb8]/30 blur-xl" />
