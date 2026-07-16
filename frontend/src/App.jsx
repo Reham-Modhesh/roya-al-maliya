@@ -2100,7 +2100,7 @@ if (currentView === "landing") {
                     return (
                       <div key={b.category} className="space-y-1">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="font-semibold text-white">{b.category}</span>
+                          <span className="font-semibold text-white">{t('bud_cat_' + b.category.toLowerCase())}</span>
                           <span className="text-[10px] text-brand-gray font-mono">
                             {remaining >= 0 ? `SAR ${remaining.toLocaleString()} left` : `SAR ${Math.abs(remaining).toLocaleString()} over`}
                           </span>
@@ -2590,7 +2590,7 @@ if (currentView === "landing") {
                       <div className="flex justify-between items-center">
                         {/* Left Info */}
                         <div>
-                          <strong className="text-white text-sm font-display block">{b.category}</strong>
+                          <strong className="text-white text-sm font-display block">{t('bud_cat_' + b.category.toLowerCase())}</strong>
                           {isEditing ? (
                             <div className="flex items-center gap-2 mt-1.5">
                               <span className="text-xs text-brand-gray">SAR</span>

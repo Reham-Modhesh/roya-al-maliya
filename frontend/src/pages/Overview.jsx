@@ -89,10 +89,10 @@ export default function Overview({
 
   // AI insight — rule-based
   const aiInsight = (() => {
-    if (healthScore < 40) return 'Focus on reducing debt and building an emergency fund before major purchases.';
-    if (healthScore >= 75) return 'Based on your financial profile, buying a home is recommended.';
-    if (debtRatio > 40)   return 'Consider increasing your monthly debt payments to improve your debt ratio.';
-    return 'Your financial health is good. Consider increasing your savings rate by 5%.';
+    if (healthScore < 40) return t('ov_insight_low');
+    if (healthScore >= 75) return t('ov_insight_high');
+    if (debtRatio > 40)   return t('ov_insight_debt');
+    return t('ov_insight_good');
   })();
 
   // 6-month forecast data
