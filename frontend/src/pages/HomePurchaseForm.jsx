@@ -1,14 +1,14 @@
 import React, { useState, useMemo } from 'react';
 import { Home, ChevronLeft, Loader, AlertCircle } from 'lucide-react';
 import { apiService } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const SAUDI_CITIES = [
   'Riyadh', 'Jeddah', 'Makkah', 'Madinah', 'Dammam',
   'Khobar', 'Dhahran', 'Taif', 'Tabuk', 'Abha', 'Hail', 'Qassim',
 ];
 
-const PROPERTY_TYPES = ['Apartment', 'Villa', 'Townhouse', 'Duplex', 'Studio', 'Commercial'];
-const LOAN_TERMS    = [10, 15, 20, 25, 30];
+const LOAN_TERMS = [10, 15, 20, 25, 30];
 
 function LabeledField({ label, required, children }) {
   return (
@@ -29,6 +29,17 @@ const selectCls = 'w-full px-4 py-3 rounded-xl border border-white/10 text-sm te
 export default function HomePurchaseForm({
   userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack,
 }) {
+  const { t } = useLanguage();
+
+  const PROPERTY_TYPES = [
+    { key: 'home_type_apartment', en: 'Apartment'   },
+    { key: 'home_type_villa',     en: 'Villa'        },
+    { key: 'home_type_townhouse', en: 'Townhouse'    },
+    { key: 'home_type_duplex',    en: 'Duplex'       },
+    { key: 'home_type_studio',    en: 'Studio'       },
+    { key: 'home_type_commercial',en: 'Commercial'   },
+  ];
+
   const [form, setForm] = useState({
     propertyType: 'Apartment',
     homePrice:    '',
@@ -89,7 +100,7 @@ export default function HomePurchaseForm({
 
         <button onClick={onBack} className="flex items-center gap-2 text-sm text-white/40 hover:text-white mb-6 transition cursor-pointer">
           <ChevronLeft className="w-4 h-4" />
-          Back to simulations
+          {t('home_back')}
         </button>
 
         <div className="flex items-center gap-4 mb-8">
@@ -97,8 +108,8 @@ export default function HomePurchaseForm({
             <Home className="w-6 h-6 text-[#0abfb8]" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">Home Purchase Simulation</h1>
-            <p className="text-white/40 text-sm mt-0.5">Enter your property details to model 3 purchase scenarios</p>
+            <h1 className="text-2xl font-bold text-white">{t('home_title')}</h1>
+            <p className="text-white/40 text-sm mt-0.5">{t('home_subtitle')}</p>
           </div>
         </div>
 
@@ -106,26 +117,26 @@ export default function HomePurchaseForm({
           <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
 
             <div className="grid grid-cols-2 gap-5">
-              <LabeledField label="Property Type" required>
+              <LabeledField label={t('home_prop_type_label')} required>
                 <select value={form.propertyType} onChange={upd('propertyType')} className={selectCls}>
-                  {PROPERTY_TYPES.map(t => <option key={t}>{t}</option>)}
+                  {PROPERTY_TYPES.map(pt => <option key={pt.en} value={pt.en}>{t(pt.key)}</option>)}
                 </select>
               </LabeledField>
-              <LabeledField label="City" required>
+              <LabeledField label={t('home_city_label')} required>
                 <select value={form.city} onChange={upd('city')} className={selectCls}>
                   {SAUDI_CITIES.map(c => <option key={c}>{c}</option>)}
                 </select>
               </LabeledField>
             </div>
 
-            <LabeledField label="Home Price (SAR)" required>
-              <input type="number" min="0" placeholder="e.g. 1,200,000"
+            <LabeledField label={t('home_price_label')} required>
+              <input type="number" min="0" placeholder={t('home_price_ph')}
                 value={form.homePrice} onChange={upd('homePrice')} className={inputCls} required />
             </LabeledField>
 
-            <LabeledField label="Down Payment (SAR)" required>
+            <LabeledField label={t('home_down_label')} required>
               <div className="relative">
-                <input type="number" min="0" placeholder="e.g. 240,000"
+                <input type="number" min="0" placeholder={t('home_down_ph')}
                   value={form.downPayment} onChange={upd('downPayment')} className={inputCls + ' pr-20'} required />
                 {homePrice > 0 && (
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-[#0abfb8]">
@@ -135,16 +146,16 @@ export default function HomePurchaseForm({
               </div>
             </LabeledField>
 
-            <LabeledField label="Required Loan Amount (SAR)">
+            <LabeledField label={t('home_loan_label')}>
               <div className="px-4 py-3 rounded-xl bg-white/5 border border-white/8 text-sm font-semibold text-white">
                 {loanAmount > 0 ? `SAR ${loanAmount.toLocaleString()}` : '—'}
-                {loanAmount > 0 && <span className="ml-2 text-xs font-normal text-white/40">(auto-calculated)</span>}
+                {loanAmount > 0 && <span className="ml-2 text-xs font-normal text-white/40">({t('home_auto_calc')})</span>}
               </div>
             </LabeledField>
 
-            <LabeledField label="Loan Term (years)" required>
+            <LabeledField label={t('home_term_label')} required>
               <select value={form.loanTerm} onChange={upd('loanTerm')} className={selectCls}>
-                {LOAN_TERMS.map(t => <option key={t} value={t}>{t} years</option>)}
+                {LOAN_TERMS.map(tm => <option key={tm} value={tm}>{tm} {t('home_years')}</option>)}
               </select>
             </LabeledField>
 
@@ -158,12 +169,12 @@ export default function HomePurchaseForm({
 
           {loanAmount > 0 && (
             <div className="mt-4 bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-2xl px-6 py-4">
-              <p className="text-xs font-semibold text-[#0abfb8] uppercase tracking-wide mb-2">Simulation preview</p>
+              <p className="text-xs font-semibold text-[#0abfb8] uppercase tracking-wide mb-2">{t('home_preview_label')}</p>
               <div className="grid grid-cols-3 gap-4 text-center">
                 {[
-                  { label: 'Buy Now',    value: `SAR ${loanAmount.toLocaleString()}` },
-                  { label: 'Wait 1 Year', value: `SAR ${Math.max(0, loanAmount - (cashflow.net || 0) * 12).toLocaleString()}` },
-                  { label: '30% Down',   value: `SAR ${Math.round(homePrice * 0.70).toLocaleString()}` },
+                  { label: t('home_buy_now'),   value: `SAR ${loanAmount.toLocaleString()}` },
+                  { label: t('home_wait_year'), value: `SAR ${Math.max(0, loanAmount - (cashflow.net || 0) * 12).toLocaleString()}` },
+                  { label: t('home_pct_down'),  value: `SAR ${Math.round(homePrice * 0.70).toLocaleString()}` },
                 ].map(({ label, value }) => (
                   <div key={label}>
                     <p className="text-[10px] text-[#0abfb8]/70 font-medium mb-0.5">{label}</p>
@@ -176,7 +187,7 @@ export default function HomePurchaseForm({
 
           <button type="submit" disabled={loading || loanAmount <= 0}
             className="mt-5 w-full flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-[#0abfb8] text-[#07111d] font-semibold text-sm hover:bg-[#08aaa4] disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer">
-            {loading ? <><Loader className="w-4 h-4 animate-spin" />Running simulation…</> : 'Run Simulation'}
+            {loading ? <><Loader className="w-4 h-4 animate-spin" />{t('home_running')}</> : t('home_run')}
           </button>
         </form>
       </div>

@@ -1,10 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
-const CAR_TYPES  = ['Sedan', 'SUV', 'Pickup Truck', 'Hatchback', 'Luxury', 'Electric / Hybrid'];
 const CITIES     = ['Riyadh', 'Jeddah', 'Dammam', 'Mecca', 'Medina', 'Khobar', 'Tabuk', 'Abha', 'Other'];
-const TERMS      = [{ label: '36 months (3 yrs)', months: 36 }, { label: '48 months (4 yrs)', months: 48 }, { label: '60 months (5 yrs)', months: 60 }];
 const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
 
 const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
@@ -12,6 +11,23 @@ const selectCls = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm 
 const labelCls  = 'block text-xs font-semibold text-white/50 mb-1.5';
 
 export default function CarPurchaseForm({ userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack }) {
+  const { t } = useLanguage();
+
+  const CAR_TYPES = [
+    { key: 'car_type_sedan',    en: 'Sedan'           },
+    { key: 'car_type_suv',      en: 'SUV'             },
+    { key: 'car_type_pickup',   en: 'Pickup Truck'    },
+    { key: 'car_type_hatchback',en: 'Hatchback'       },
+    { key: 'car_type_luxury',   en: 'Luxury'          },
+    { key: 'car_type_electric', en: 'Electric / Hybrid'},
+  ];
+
+  const TERMS = [
+    { key: 'car_term_36', months: 36 },
+    { key: 'car_term_48', months: 48 },
+    { key: 'car_term_60', months: 60 },
+  ];
+
   const [form, setForm] = useState({
     carType: 'SUV', city: userProfile.city || 'Riyadh',
     carPrice: '', downPayment: '', loanTermMonths: 60, interestRate: '5.5',
@@ -71,23 +87,23 @@ export default function CarPurchaseForm({ userProfile, cashflow, liabilities, he
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-white/40 hover:text-white mb-6 text-sm cursor-pointer transition">
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t('car_back')}
         </button>
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-white">Car Purchase Simulation</h1>
-          <p className="text-white/40 text-sm mt-1">Compare financing strategies and find the safest path to your new car</p>
+          <h1 className="text-2xl font-bold text-white">{t('car_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('car_subtitle')}</p>
         </div>
 
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Car Type</label>
+              <label className={labelCls}>{t('car_type_label')}</label>
               <select value={form.carType} onChange={e => set('carType', e.target.value)} className={selectCls}>
-                {CAR_TYPES.map(c => <option key={c}>{c}</option>)}
+                {CAR_TYPES.map(c => <option key={c.en} value={c.en}>{t(c.key)}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>City</label>
+              <label className={labelCls}>{t('car_city_label')}</label>
               <select value={form.city} onChange={e => set('city', e.target.value)} className={selectCls}>
                 {CITIES.map(c => <option key={c}>{c}</option>)}
               </select>
@@ -95,33 +111,33 @@ export default function CarPurchaseForm({ userProfile, cashflow, liabilities, he
           </div>
 
           <div>
-            <label className={labelCls}>Car Price (SAR)</label>
-            <input type="number" placeholder="e.g. 120,000" value={form.carPrice}
+            <label className={labelCls}>{t('car_price_label')}</label>
+            <input type="number" placeholder={t('car_price_ph')} value={form.carPrice}
               onChange={e => set('carPrice', e.target.value)} className={inputCls} />
           </div>
 
           <div>
-            <label className={labelCls}>Down Payment (SAR)</label>
-            <input type="number" placeholder="e.g. 24,000" value={form.downPayment}
+            <label className={labelCls}>{t('car_down_label')}</label>
+            <input type="number" placeholder={t('car_down_ph')} value={form.downPayment}
               onChange={e => set('downPayment', e.target.value)} className={inputCls} />
           </div>
 
           <div className="bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-xl px-4 py-3">
             <div className="flex justify-between text-sm">
-              <span className="text-white/50 text-xs font-medium">Required Loan Amount</span>
+              <span className="text-white/50 text-xs font-medium">{t('car_loan_label')}</span>
               <span className="font-bold text-[#0abfb8]">SAR {loanAmount.toLocaleString()}</span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelCls}>Loan Term</label>
+              <label className={labelCls}>{t('car_term_label')}</label>
               <select value={form.loanTermMonths} onChange={e => set('loanTermMonths', parseInt(e.target.value))} className={selectCls}>
-                {TERMS.map(t => <option key={t.months} value={t.months}>{t.label}</option>)}
+                {TERMS.map(tm => <option key={tm.months} value={tm.months}>{t(tm.key)}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Interest Rate (%)</label>
+              <label className={labelCls}>{t('car_rate_label')}</label>
               <input type="number" step="0.1" min="0" value={form.interestRate}
                 onChange={e => set('interestRate', e.target.value)} className={inputCls} />
             </div>
@@ -131,7 +147,7 @@ export default function CarPurchaseForm({ userProfile, cashflow, liabilities, he
 
           <button onClick={handleSubmit} disabled={loading}
             className="w-full bg-[#0abfb8] text-[#07111d] rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#08aaa4] transition cursor-pointer disabled:opacity-50">
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Simulating…</> : <>Run Simulation <ChevronRight className="w-4 h-4" /></>}
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />{t('car_simulate')}</> : <>{t('car_run')} <ChevronRight className="w-4 h-4" /></>}
           </button>
         </div>
       </div>

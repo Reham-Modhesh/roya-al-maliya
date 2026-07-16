@@ -1,15 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
-const PURPOSES = ['Personal Finance', 'Medical Expenses', 'Home Renovation', 'Wedding', 'Travel', 'Electronics', 'Business', 'Other'];
-const TERMS = [
-  { label: '12 months (1 yr)',  months: 12 },
-  { label: '24 months (2 yrs)', months: 24 },
-  { label: '36 months (3 yrs)', months: 36 },
-  { label: '48 months (4 yrs)', months: 48 },
-  { label: '60 months (5 yrs)', months: 60 },
-];
 const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
 
 const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
@@ -17,6 +10,27 @@ const selectCls = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm 
 const labelCls  = 'block text-xs font-semibold text-white/50 mb-1.5';
 
 export default function LoanForm({ userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack }) {
+  const { t } = useLanguage();
+
+  const PURPOSES = [
+    { key: 'loan_purpose_personal',    en: 'Personal Finance'  },
+    { key: 'loan_purpose_medical',     en: 'Medical Expenses'  },
+    { key: 'loan_purpose_renovation',  en: 'Home Renovation'   },
+    { key: 'loan_purpose_wedding',     en: 'Wedding'           },
+    { key: 'loan_purpose_travel',      en: 'Travel'            },
+    { key: 'loan_purpose_electronics', en: 'Electronics'       },
+    { key: 'loan_purpose_business',    en: 'Business'          },
+    { key: 'loan_purpose_other',       en: 'Other'             },
+  ];
+
+  const TERMS = [
+    { key: 'loan_term_12', months: 12 },
+    { key: 'loan_term_24', months: 24 },
+    { key: 'loan_term_36', months: 36 },
+    { key: 'loan_term_48', months: 48 },
+    { key: 'loan_term_60', months: 60 },
+  ];
+
   const [form, setForm] = useState({ purpose: 'Personal Finance', loanAmount: '', loanTermMonths: 36, interestRate: '7.5' });
   const [loading, setLoading] = useState(false);
   const [error,   setError]   = useState('');
@@ -38,7 +52,7 @@ export default function LoanForm({ userProfile, cashflow, liabilities, healthSco
 
   const handleSubmit = async () => {
     const amount = parseFloat(form.loanAmount);
-    if (!amount || amount <= 0) { setError('Please enter a valid loan amount.'); return; }
+    if (!amount || amount <= 0) { setError(t('loan_err_amount')); return; }
     setLoading(true); setError('');
     try {
       const a1 = Math.round(amount), a2 = Math.round(amount * 0.75), a3 = Math.round(amount * 1.25);
@@ -66,37 +80,37 @@ export default function LoanForm({ userProfile, cashflow, liabilities, healthSco
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-white/40 hover:text-white mb-6 text-sm cursor-pointer transition">
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t('car_back')}
         </button>
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-white">Loan Simulation</h1>
-          <p className="text-white/40 text-sm mt-1">Compare loan sizes and see the monthly payment impact on your finances</p>
+          <h1 className="text-2xl font-bold text-white">{t('loan_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('loan_subtitle')}</p>
         </div>
 
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
           <div>
-            <label className={labelCls}>Loan Purpose</label>
+            <label className={labelCls}>{t('loan_purpose_label')}</label>
             <select value={form.purpose} onChange={e => set('purpose', e.target.value)} className={selectCls}>
-              {PURPOSES.map(p => <option key={p}>{p}</option>)}
+              {PURPOSES.map(p => <option key={p.en} value={p.en}>{t(p.key)}</option>)}
             </select>
           </div>
 
           <div>
-            <label className={labelCls}>Loan Amount (SAR)</label>
-            <input type="number" placeholder="e.g. 50,000" value={form.loanAmount}
+            <label className={labelCls}>{t('loan_amount_label')}</label>
+            <input type="number" placeholder={t('loan_amount_ph')} value={form.loanAmount}
               onChange={e => set('loanAmount', e.target.value)} className={inputCls} />
-            <p className="text-xs text-white/30 mt-1">We'll also compare 75% and 125% of this amount</p>
+            <p className="text-xs text-white/30 mt-1">{t('loan_amount_note')}</p>
           </div>
 
           <div>
-            <label className={labelCls}>Repayment Term</label>
+            <label className={labelCls}>{t('loan_term_label')}</label>
             <select value={form.loanTermMonths} onChange={e => set('loanTermMonths', parseInt(e.target.value))} className={selectCls}>
-              {TERMS.map(t => <option key={t.months} value={t.months}>{t.label}</option>)}
+              {TERMS.map(tm => <option key={tm.months} value={tm.months}>{t(tm.key)}</option>)}
             </select>
           </div>
 
           <div>
-            <label className={labelCls}>Annual Interest Rate (%)</label>
+            <label className={labelCls}>{t('loan_rate_label')}</label>
             <input type="number" step="0.1" min="0" max="30" value={form.interestRate}
               onChange={e => set('interestRate', e.target.value)} className={inputCls} />
           </div>
@@ -105,7 +119,7 @@ export default function LoanForm({ userProfile, cashflow, liabilities, healthSco
 
           <button onClick={handleSubmit} disabled={loading}
             className="w-full bg-[#0abfb8] text-[#07111d] rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#08aaa4] transition cursor-pointer disabled:opacity-50">
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Simulating…</> : <>Run Simulation <ChevronRight className="w-4 h-4" /></>}
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />{t('loan_simulate')}</> : <>{t('loan_run')} <ChevronRight className="w-4 h-4" /></>}
           </button>
         </div>
       </div>

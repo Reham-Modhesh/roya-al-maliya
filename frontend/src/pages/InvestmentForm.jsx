@@ -1,20 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Loader2, TrendingUp, CheckCircle } from 'lucide-react';
 import { apiService } from '../services/api';
-
-const HORIZONS = [
-  { label: '3 years',  years: 3  },
-  { label: '5 years',  years: 5  },
-  { label: '10 years', years: 10 },
-  { label: '15 years', years: 15 },
-  { label: '20 years', years: 20 },
-];
-
-const RISK_OPTS = [
-  { value: 'conservative', label: 'Conservative', desc: 'Capital preservation, low volatility' },
-  { value: 'moderate',     label: 'Moderate',     desc: 'Balanced growth and stability'       },
-  { value: 'aggressive',   label: 'Aggressive',   desc: 'High growth, accepts market swings'  },
-];
+import { useLanguage } from '../i18n/LanguageContext';
 
 const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
 
@@ -36,10 +23,26 @@ function ScoreRing({ score }) {
   );
 }
 
-const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
-const labelCls  = 'block text-xs font-semibold text-white/50 mb-1.5';
+const inputCls = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
+const labelCls = 'block text-xs font-semibold text-white/50 mb-1.5';
 
 export default function InvestmentForm({ userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack }) {
+  const { t } = useLanguage();
+
+  const HORIZONS = [
+    { key: 'inv_yr3',  years: 3  },
+    { key: 'inv_yr5',  years: 5  },
+    { key: 'inv_yr10', years: 10 },
+    { key: 'inv_yr15', years: 15 },
+    { key: 'inv_yr20', years: 20 },
+  ];
+
+  const RISK_OPTS = [
+    { value: 'conservative', labelKey: 'inv_conservative', descKey: 'inv_conservative_desc' },
+    { value: 'moderate',     labelKey: 'inv_moderate',     descKey: 'inv_moderate_desc'     },
+    { value: 'aggressive',   labelKey: 'inv_aggressive',   descKey: 'inv_aggressive_desc'   },
+  ];
+
   const monthlyIncome   = cashflow.income  || (Number(userProfile.income) / 12) || 0;
   const monthlyExpenses = cashflow.expenses || 0;
   const savings         = Number(userProfile.savings) || 0;
@@ -89,23 +92,25 @@ export default function InvestmentForm({ userProfile, cashflow, liabilities, hea
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-2xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-2 text-white/40 hover:text-white mb-6 text-sm cursor-pointer transition">
-          <ArrowLeft className="w-4 h-4" /> Back
+          <ArrowLeft className="w-4 h-4" /> {t('inv_back')}
         </button>
         <div className="mb-7">
-          <h1 className="text-2xl font-bold text-white">Investment Analysis</h1>
-          <p className="text-white/40 text-sm mt-1">Discover how much you can safely invest and what your best strategy is</p>
+          <h1 className="text-2xl font-bold text-white">{t('inv_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('inv_subtitle')}</p>
         </div>
 
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6 space-y-5 mb-5">
           <div>
-            <label className={labelCls}>Monthly Investment Amount (SAR)</label>
+            <label className={labelCls}>{t('inv_amount_label')}</label>
             <input type="number" placeholder={suggestedMonthly.toString()} value={form.monthlyAmount}
               onChange={e => set('monthlyAmount', e.target.value)} className={inputCls} />
-            <p className="text-xs text-white/30 mt-1">Suggested: SAR {suggestedMonthly.toLocaleString()} / mo (20% of income)</p>
+            <p className="text-xs text-white/30 mt-1">
+              {t('inv_suggested').replace('{amount}', suggestedMonthly.toLocaleString())}
+            </p>
           </div>
 
           <div>
-            <label className={labelCls}>Investment Horizon</label>
+            <label className={labelCls}>{t('inv_horizon_label')}</label>
             <div className="flex gap-2 flex-wrap">
               {HORIZONS.map(h => (
                 <button key={h.years} onClick={() => set('horizon', h.years)}
@@ -114,14 +119,14 @@ export default function InvestmentForm({ userProfile, cashflow, liabilities, hea
                       ? 'bg-[#0abfb8] text-[#07111d]'
                       : 'bg-white/5 text-white/50 hover:bg-white/10 border border-white/10'
                   }`}>
-                  {h.label}
+                  {t(h.key)}
                 </button>
               ))}
             </div>
           </div>
 
           <div>
-            <label className={labelCls}>Risk Tolerance</label>
+            <label className={labelCls}>{t('inv_risk_label')}</label>
             <div className="space-y-2">
               {RISK_OPTS.map(opt => (
                 <button key={opt.value} onClick={() => set('riskTolerance', opt.value)}
@@ -130,8 +135,8 @@ export default function InvestmentForm({ userProfile, cashflow, liabilities, hea
                       ? 'border-[#0abfb8] bg-[#0abfb8]/10'
                       : 'border-white/10 hover:border-white/20 hover:bg-white/5'
                   }`}>
-                  <span className="text-sm font-semibold text-white block">{opt.label}</span>
-                  <span className="text-xs text-white/40">{opt.desc}</span>
+                  <span className="text-sm font-semibold text-white block">{t(opt.labelKey)}</span>
+                  <span className="text-xs text-white/40">{t(opt.descKey)}</span>
                 </button>
               ))}
             </div>
@@ -141,7 +146,7 @@ export default function InvestmentForm({ userProfile, cashflow, liabilities, hea
 
           <button onClick={handleSubmit} disabled={loading}
             className="w-full bg-[#0abfb8] text-[#07111d] rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#08aaa4] transition cursor-pointer disabled:opacity-50">
-            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />Analysing…</> : <><TrendingUp className="w-4 h-4" />Analyse Investment Capacity</>}
+            {loading ? <><Loader2 className="w-4 h-4 animate-spin" />{t('inv_analysing')}</> : <><TrendingUp className="w-4 h-4" />{t('inv_analyse')}</>}
           </button>
         </div>
 
@@ -151,21 +156,21 @@ export default function InvestmentForm({ userProfile, cashflow, liabilities, hea
             <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6 flex items-center gap-6">
               <ScoreRing score={result.suitability_score} />
               <div>
-                <p className="text-xs text-white/40 mb-1">Investment Suitability Score</p>
+                <p className="text-xs text-white/40 mb-1">{t('inv_score_label')}</p>
                 <p className="text-2xl font-bold text-white">{Math.round(result.suitability_score)}<span className="text-sm font-normal text-white/40">/100</span></p>
                 <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold" style={{ backgroundColor: riskColor + '20', color: riskColor }}>
-                  {result.risk_profile} Profile
+                  {result.risk_profile} {t('inv_profile')}
                 </span>
               </div>
               <div className="ml-auto text-right">
-                <p className="text-xs text-white/40 mb-1">Recommended Monthly</p>
+                <p className="text-xs text-white/40 mb-1">{t('inv_recommended')}</p>
                 <p className="text-xl font-bold text-[#0abfb8]">SAR {Math.round(result.recommended_monthly_investment || 0).toLocaleString()}</p>
               </div>
             </div>
 
             {allocEntries.length > 0 && (
               <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-6">
-                <h3 className="text-sm font-semibold text-white mb-4">Suggested Asset Allocation</h3>
+                <h3 className="text-sm font-semibold text-white mb-4">{t('inv_allocation')}</h3>
                 <div className="space-y-3">
                   {allocEntries.map(([asset, pct]) => (
                     <div key={asset}>
@@ -187,7 +192,7 @@ export default function InvestmentForm({ userProfile, cashflow, liabilities, hea
                 <div className="flex gap-3">
                   <CheckCircle className="w-5 h-5 text-[#0abfb8] flex-shrink-0 mt-0.5" />
                   <div>
-                    <h3 className="text-sm font-semibold text-white mb-2">AI Recommendation</h3>
+                    <h3 className="text-sm font-semibold text-white mb-2">{t('inv_ai_rec')}</h3>
                     <p className="text-sm text-white/50 leading-relaxed">{result.recommendation}</p>
                   </div>
                 </div>

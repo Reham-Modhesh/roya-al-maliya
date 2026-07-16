@@ -2,8 +2,12 @@ import React from 'react';
 import { CheckCircle2, AlertCircle, TrendingUp, Shield, DollarSign, BookOpen } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 
-// ── Rule-based recommendation engine ──────────────────────────────────────────
-function buildRecommendations(healthScore, creditClass, cashflow, liabilities, userProfile) {
+// Simple interpolation helper: ti('key', { amount: '12,000' }) replaces {amount} in the string
+function applyVars(str, vars = {}) {
+  return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), str);
+}
+
+function buildRecommendations(t, healthScore, creditClass, cashflow, liabilities, userProfile) {
   const recs = [];
   const monthlyIncome = cashflow.income || (Number(userProfile.income) / 12) || 1;
   const dti = monthlyIncome > 0 ? (liabilities.monthlyPayment / monthlyIncome) : 0;
@@ -13,18 +17,16 @@ function buildRecommendations(healthScore, creditClass, cashflow, liabilities, u
   const emergencyCushion = Number(userProfile.savings) || 0;
   if (emergencyCushion < monthlyIncome * 3) {
     recs.push({
-      icon: Shield,
-      color: '#ef4444',
-      title: 'Build a 3-month emergency fund',
-      body: `Your current savings cover less than 3 months of income. Aim for SAR ${Math.round(monthlyIncome * 3).toLocaleString()} as a safety buffer before making major purchases.`,
+      icon: Shield, color: '#ef4444',
+      title: t('rec1a_title'),
+      body: applyVars(t('rec1a_body'), { amount: Math.round(monthlyIncome * 3).toLocaleString() }),
       priority: 'High',
     });
   } else {
     recs.push({
-      icon: Shield,
-      color: '#10b981',
-      title: 'Maintain your emergency fund',
-      body: `Great — you have at least 3 months of income saved. Keep it topped up and consider moving it to a high-yield account to earn passive returns.`,
+      icon: Shield, color: '#10b981',
+      title: t('rec1b_title'),
+      body: t('rec1b_body'),
       priority: 'Low',
     });
   }
@@ -32,18 +34,16 @@ function buildRecommendations(healthScore, creditClass, cashflow, liabilities, u
   // 2. Debt management
   if (dti > 0.35) {
     recs.push({
-      icon: AlertCircle,
-      color: '#f59e0b',
-      title: 'Reduce your debt-to-income ratio',
-      body: `Your monthly debt payments are ${(dti * 100).toFixed(0)}% of income — above the 35% safe threshold. Focus on paying down high-interest debt before taking on new obligations.`,
+      icon: AlertCircle, color: '#f59e0b',
+      title: t('rec2a_title'),
+      body: applyVars(t('rec2a_body'), { pct: (dti * 100).toFixed(0) }),
       priority: 'High',
     });
   } else if (dti > 0) {
     recs.push({
-      icon: CheckCircle2,
-      color: '#0abfb8',
-      title: 'Your debt load is manageable',
-      body: `Your debt-to-income ratio of ${(dti * 100).toFixed(0)}% is within the safe range. Continue making regular payments to improve your credit bracket over time.`,
+      icon: CheckCircle2, color: '#0abfb8',
+      title: t('rec2b_title'),
+      body: applyVars(t('rec2b_body'), { pct: (dti * 100).toFixed(0) }),
       priority: 'Medium',
     });
   }
@@ -51,18 +51,16 @@ function buildRecommendations(healthScore, creditClass, cashflow, liabilities, u
   // 3. Savings rate
   if (savingsRate < 0.10) {
     recs.push({
-      icon: DollarSign,
-      color: '#8b5cf6',
-      title: 'Increase your monthly savings rate',
-      body: `You're saving less than 10% of income. Try the 50/30/20 rule — 50% needs, 30% wants, 20% savings — to build long-term financial resilience.`,
+      icon: DollarSign, color: '#8b5cf6',
+      title: t('rec3a_title'),
+      body: t('rec3a_body'),
       priority: 'High',
     });
   } else {
     recs.push({
-      icon: TrendingUp,
-      color: '#3b82f6',
-      title: 'Consider investment opportunities',
-      body: `You're saving ${(savingsRate * 100).toFixed(0)}% of income monthly. Explore diversified investments to grow your wealth beyond a savings account.`,
+      icon: TrendingUp, color: '#3b82f6',
+      title: t('rec3b_title'),
+      body: applyVars(t('rec3b_body'), { pct: (savingsRate * 100).toFixed(0) }),
       priority: 'Medium',
     });
   }
@@ -70,18 +68,16 @@ function buildRecommendations(healthScore, creditClass, cashflow, liabilities, u
   // 4. Credit score / financial education
   if (creditClass === 'Low' || healthScore < 55) {
     recs.push({
-      icon: BookOpen,
-      color: '#f59e0b',
-      title: 'Improve your financial health score',
-      body: `Your financial health score of ${healthScore}/100 signals elevated risk. Review your spending patterns, pay bills on time, and reduce open credit utilization to improve your position.`,
+      icon: BookOpen, color: '#f59e0b',
+      title: t('rec4a_title'),
+      body: applyVars(t('rec4a_body'), { score: healthScore }),
       priority: 'High',
     });
   } else {
     recs.push({
-      icon: TrendingUp,
-      color: '#10b981',
-      title: 'Explore retirement or investment products',
-      body: `With a healthy financial score of ${healthScore}/100, you're well-positioned to explore long-term investment vehicles — mutual funds, REITs, or pension contributions.`,
+      icon: TrendingUp, color: '#10b981',
+      title: t('rec4b_title'),
+      body: applyVars(t('rec4b_body'), { score: healthScore }),
       priority: 'Low',
     });
   }
@@ -89,7 +85,6 @@ function buildRecommendations(healthScore, creditClass, cashflow, liabilities, u
   return recs.slice(0, 4);
 }
 
-// ── Robot SVG illustration ─────────────────────────────────────────────────────
 function RobotIllustration() {
   return (
     <svg viewBox="0 0 180 220" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
@@ -118,15 +113,20 @@ function RobotIllustration() {
   );
 }
 
-const PRIORITY_STYLE = {
-  High:   'bg-red-500/15 text-red-400 border-red-500/30',
-  Medium: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
-  Low:    'bg-green-500/15 text-green-400 border-green-500/30',
-};
-
 export default function Recommendations({ userProfile, healthScore, creditClass, cashflow, liabilities }) {
   const { t } = useLanguage();
-  const recs = buildRecommendations(healthScore, creditClass, cashflow, liabilities, userProfile);
+  const recs = buildRecommendations(t, healthScore, creditClass, cashflow, liabilities, userProfile);
+
+  const PRIORITY_STYLE = {
+    High:   'bg-red-500/15 text-red-400 border-red-500/30',
+    Medium: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+    Low:    'bg-green-500/15 text-green-400 border-green-500/30',
+  };
+  const PRIORITY_LABEL = {
+    High:   t('rec_priority_high'),
+    Medium: t('rec_priority_medium'),
+    Low:    t('rec_priority_low'),
+  };
 
   return (
     <div className="flex-1 bg-[#07111d] p-8">
@@ -164,7 +164,7 @@ export default function Recommendations({ userProfile, healthScore, creditClass,
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="font-semibold text-white text-sm">{rec.title}</h3>
                         <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${PRIORITY_STYLE[rec.priority]}`}>
-                          {rec.priority}
+                          {PRIORITY_LABEL[rec.priority]}
                         </span>
                       </div>
                       <p className="text-xs text-white/50 leading-relaxed">{rec.body}</p>

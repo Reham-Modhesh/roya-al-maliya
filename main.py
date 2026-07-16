@@ -3,6 +3,8 @@ import re
 import json
 import pickle
 import joblib
+import hashlib
+import base64
 import pandas as pd
 import asyncio
 
@@ -36,11 +38,25 @@ Base.metadata.create_all(bind=engine)
 # ── Password hashing ──────────────────────────────────────────
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+def _pre_hash(plain: str) -> str:
+    """SHA-256 digest → base64 so bcrypt's 72-byte limit is never hit."""
+    return base64.b64encode(hashlib.sha256(plain.encode("utf-8")).digest()).decode("ascii")
+
 def hash_password(plain: str) -> str:
-    return pwd_context.hash(plain)
+    return pwd_context.hash(_pre_hash(plain))
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return pwd_context.verify(plain, hashed)
+    """Verify against new-style (SHA-256 pre-hash) then old-style (direct bcrypt).
+    Old-style fallback enables lazy migration for passwords stored before this fix."""
+    try:
+        if pwd_context.verify(_pre_hash(plain), hashed):
+            return True
+    except Exception:
+        pass
+    try:
+        return pwd_context.verify(plain, hashed)
+    except Exception:
+        return False
 
 # ── DB migration: add auth columns to existing tables ─────────
 def run_db_migrations():

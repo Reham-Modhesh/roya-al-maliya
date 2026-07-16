@@ -157,11 +157,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               <div className="w-[360px] rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#0d1e2e] to-[#091520] shadow-2xl transition-all duration-300 group-hover/main:shadow-[0_0_48px_rgba(10,191,184,0.22)]"
                 style={{ transform: 'rotateY(-8deg) rotateX(4deg)', transformStyle: 'preserve-3d' }}>
                 <div className="px-5 pt-4 pb-3 border-b border-white/8">
-                  <div className="text-white/80 font-semibold text-sm mb-0.5">Future Financial Projection</div>
-                  <div className="flex items-center gap-1 text-white/40 text-xs"><span>Years</span><ChevronDown size={11} /></div>
+                  <div className="text-white/80 font-semibold text-sm mb-0.5">{t('land_hero_proj')}</div>
+                  <div className="flex items-center gap-1 text-white/40 text-xs"><span>{t('land_hero_years')}</span><ChevronDown size={11} /></div>
                 </div>
                 <div className="px-5 pt-3 pb-4">
-                  <div className="text-white/50 text-xs mb-0.5">Total Projected Assets</div>
+                  <div className="text-white/50 text-xs mb-0.5">{t('land_hero_total')}</div>
                   <div className="text-white font-bold text-2xl mb-0.5">1,245,000</div>
                   <div className="text-white/40 text-xs mb-4">SAR</div>
                   <svg viewBox="0 0 320 100" className="w-full h-24" preserveAspectRatio="none">
@@ -194,11 +194,11 @@ export default function LandingPage({ onGetStarted, onLogin }) {
                   <rect x="46" y="38" width="14" height="10" fill="#0abfb8" opacity="0.4" rx="1" />
                 </svg>
               </div>
-              <div className="text-white/70 text-[10px] font-medium mb-1">Plan to Buy a Home</div>
-              <div className="text-white/50 text-[10px]">Predicted Outcome</div>
+              <div className="text-white/70 text-[10px] font-medium mb-1">{t('land_hero_plan')}</div>
+              <div className="text-white/50 text-[10px]">{t('land_hero_predicted')}</div>
               <div className="flex items-center gap-1 mt-0.5">
                 <div className="w-2 h-2 rounded-full bg-[#0abfb8]" />
-                <span className="text-[#0abfb8] text-[10px] font-semibold">Achievable</span>
+                <span className="text-[#0abfb8] text-[10px] font-semibold">{t('land_hero_achievable')}</span>
               </div>
             </div>
             <div className="absolute right-0 top-4 z-20 w-44 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-4 shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.12] hover:z-30 hover:border-[#0abfb8]/30 hover:shadow-[0_0_32px_rgba(10,191,184,0.18)]" style={{ transformOrigin: 'right top' }}>
@@ -206,13 +206,13 @@ export default function LandingPage({ onGetStarted, onLogin }) {
                 <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 flex items-center justify-center">
                   <div className="w-4 h-4 rounded bg-[#0abfb8]/60" />
                 </div>
-                <span className="text-white/50 text-xs">Expected Income</span>
+                <span className="text-white/50 text-xs">{t('land_hero_expected_income')}</span>
               </div>
               <div className="text-white font-bold text-2xl leading-tight">320,000</div>
-              <div className="text-white/40 text-xs mt-0.5">SAR Annually</div>
+              <div className="text-white/40 text-xs mt-0.5">{t('land_hero_sar_annually')}</div>
             </div>
             <div className="absolute right-0 bottom-12 z-20 w-44 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-4 shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.12] hover:z-30 hover:border-[#0abfb8]/30 hover:shadow-[0_0_32px_rgba(10,191,184,0.18)]" style={{ transformOrigin: 'right bottom' }}>
-              <div className="text-white/70 text-xs font-medium mb-3">Financial Health</div>
+              <div className="text-white/70 text-xs font-medium mb-3">{t('land_hero_fin_health')}</div>
               <div className="flex items-center gap-3">
                 <div className="relative w-14 h-14 flex-shrink-0">
                   <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90">
@@ -429,17 +429,17 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               {
                 nameKey: 'land_price1_name', price: 'Free', periodKey: 'land_price_forever',
                 descKey: 'land_price1_desc', ctaKey: 'land_price1_cta', highlighted: false,
-                features: ['Financial profile setup', 'Basic credit risk check', 'Expense tracker (50 entries)', '1 scenario comparison / month', 'Community support'],
+                features: [t('land_price1_f1'), t('land_price1_f2'), t('land_price1_f3'), t('land_price1_f4'), t('land_price1_f5')],
               },
               {
                 nameKey: 'land_price2_name', price: 'SAR 49', periodKey: 'land_price_per_month',
                 descKey: 'land_price2_desc', ctaKey: 'land_price2_cta', highlighted: true,
-                features: ['Everything in Starter', 'Unlimited simulations', 'Full loan simulator', 'Investment suitability analysis', 'AI expense categorization', 'Priority support', 'PDF financial reports'],
+                features: [t('land_price2_f1'), t('land_price2_f2'), t('land_price2_f3'), t('land_price2_f4'), t('land_price2_f5'), t('land_price2_f6'), t('land_price2_f7')],
               },
               {
                 nameKey: 'land_price3_name', price: 'SAR 99', periodKey: 'land_price_per_month',
                 descKey: 'land_price3_desc', ctaKey: 'land_price3_cta', highlighted: false,
-                features: ['Everything in Pro', 'Up to 5 user profiles', 'Consolidated family dashboard', 'Shared scenario planning', 'Dedicated account manager', 'Arabic language support'],
+                features: [t('land_price3_f1'), t('land_price3_f2'), t('land_price3_f3'), t('land_price3_f4'), t('land_price3_f5'), t('land_price3_f6')],
               },
             ].map(({ nameKey, price, periodKey, descKey, ctaKey, highlighted, features }) => (
               <div
@@ -508,12 +508,12 @@ export default function LandingPage({ onGetStarted, onLogin }) {
 
           <div className="grid grid-cols-3 gap-6">
             {[
-              { category: 'Investing',      read: '5 min read', title: 'How to Start Investing in Saudi Arabia in 2026', excerpt: 'A step-by-step guide to the Saudi Exchange (Tadawul), ETFs, and how to build a diversified portfolio starting from SAR 1,000.', icon: <TrendingUp size={16} className="text-[#0abfb8]" /> },
-              { category: 'Debt Management',read: '4 min read', title: 'Should You Pay Off Debt or Invest? The Answer Might Surprise You', excerpt: "We ran 10,000 simulations comparing the long-term wealth outcomes of prioritizing debt payoff vs. investing. Here's what we found.", icon: <DollarSign size={16} className="text-[#0abfb8]" /> },
-              { category: 'Home Buying',    read: '7 min read', title: 'The True Cost of Buying a Home in Riyadh Right Now', excerpt: "Beyond the mortgage: a full breakdown of hidden fees, maintenance costs, and the real ROI of home ownership vs. renting in today's market.", icon: <BarChart2 size={16} className="text-[#0abfb8]" /> },
-              { category: 'Credit Score',   read: '3 min read', title: '7 Habits That Are Quietly Hurting Your Credit Score', excerpt: 'From high utilization to dormant accounts, these common mistakes can cost you tens of thousands in higher interest rates over your lifetime.', icon: <Shield size={16} className="text-[#0abfb8]" /> },
-              { category: 'Budgeting',      read: '6 min read', title: 'The 50/30/20 Rule Adapted for Saudi Salaries', excerpt: 'The classic budgeting framework reimagined for Saudi Arabia — accounting for zakat, family obligations, and a rising cost of living.', icon: <PieChart size={16} className="text-[#0abfb8]" /> },
-              { category: 'AI & Finance',   read: '8 min read', title: 'What is a Financial Digital Twin and Why Does It Matter?', excerpt: 'The technology that powers Roa Financial explained in plain language — and why it represents the biggest leap in personal finance since the spreadsheet.', icon: <Lightbulb size={16} className="text-[#0abfb8]" /> },
+              { category: t('land_art1_cat'), read: t('land_art1_read'), title: t('land_art1_title'), excerpt: t('land_art1_excerpt'), icon: <TrendingUp size={16} className="text-[#0abfb8]" /> },
+              { category: t('land_art2_cat'), read: t('land_art2_read'), title: t('land_art2_title'), excerpt: t('land_art2_excerpt'), icon: <DollarSign size={16} className="text-[#0abfb8]" /> },
+              { category: t('land_art3_cat'), read: t('land_art3_read'), title: t('land_art3_title'), excerpt: t('land_art3_excerpt'), icon: <BarChart2 size={16} className="text-[#0abfb8]" /> },
+              { category: t('land_art4_cat'), read: t('land_art4_read'), title: t('land_art4_title'), excerpt: t('land_art4_excerpt'), icon: <Shield size={16} className="text-[#0abfb8]" /> },
+              { category: t('land_art5_cat'), read: t('land_art5_read'), title: t('land_art5_title'), excerpt: t('land_art5_excerpt'), icon: <PieChart size={16} className="text-[#0abfb8]" /> },
+              { category: t('land_art6_cat'), read: t('land_art6_read'), title: t('land_art6_title'), excerpt: t('land_art6_excerpt'), icon: <Lightbulb size={16} className="text-[#0abfb8]" /> },
             ].map(({ category, read, title, excerpt, icon }) => (
               <div key={title} className="group p-6 rounded-2xl border border-white/8 bg-white/3 hover:border-[#0abfb8]/25 hover:bg-white/5 transition-all duration-300 cursor-pointer flex flex-col">
                 <div className="flex items-center justify-between mb-4">

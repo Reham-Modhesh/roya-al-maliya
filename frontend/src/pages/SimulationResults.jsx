@@ -3,17 +3,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
 import { ChevronLeft, AlertCircle, TrendingUp, DollarSign, BarChart2 } from 'lucide-react';
-
-// ── Helpers ────────────────────────────────────────────────────────────────────
-const RISK_STYLE = {
-  LOW:    { label: 'Low',    cls: 'bg-green-500/15 text-green-400 border-green-500/30'   },
-  MEDIUM: { label: 'Medium', cls: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30' },
-  HIGH:   { label: 'High',   cls: 'bg-red-500/15 text-red-400 border-red-500/30'         },
-};
-
-function riskStyle(level = '') {
-  return RISK_STYLE[level.toUpperCase()] || RISK_STYLE.MEDIUM;
-}
+import { useLanguage } from '../i18n/LanguageContext';
 
 function fmt(n) { return Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 }); }
 
@@ -29,7 +19,6 @@ function ChartTip({ active, payload, label }) {
   );
 }
 
-// ── Main component ─────────────────────────────────────────────────────────────
 export default function SimulationResults({
   simResult,
   simFormData,
@@ -38,6 +27,18 @@ export default function SimulationResults({
   onCompareScenarios,
   onBack,
 }) {
+  const { t } = useLanguage();
+
+  const RISK_STYLE = {
+    LOW:    { label: t('res_risk_low'),    cls: 'bg-green-500/15 text-green-400 border-green-500/30'   },
+    MEDIUM: { label: t('res_risk_medium'), cls: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30' },
+    HIGH:   { label: t('res_risk_high'),   cls: 'bg-red-500/15 text-red-400 border-red-500/30'         },
+  };
+
+  function riskStyle(level = '') {
+    return RISK_STYLE[level.toUpperCase()] || RISK_STYLE.MEDIUM;
+  }
+
   const allScenarios  = simResult?.result?.ranked_scenarios ?? [];
   const primaryAmount = simFormData?.scenarios?.buyNowLoan ?? simFormData?.loanAmount ?? 0;
 
@@ -53,7 +54,7 @@ export default function SimulationResults({
   if (!bestScenario) {
     return (
       <div className="flex-1 flex items-center justify-center bg-[#07111d]">
-        <p className="text-white/40">No simulation data available.</p>
+        <p className="text-white/40">{t('res_no_data')}</p>
       </div>
     );
   }
@@ -67,14 +68,17 @@ export default function SimulationResults({
   const monthlyIncBase   = cashflow.income || (Number(userProfile.income) / 12) || 0;
   const monthlyNetNoLoan = cashflow.net || 0;
 
+  const withMortgageKey    = t('res_with_mortgage');
+  const withoutMortgageKey = t('res_without_mortgage');
+
   const chartData = useMemo(() => {
     const months = ['Now','Mo 1','Mo 2','Mo 3','Mo 4','Mo 5','Mo 6','Mo 7','Mo 8','Mo 9','Mo 10','Mo 11','Mo 12'];
     return months.map((m, i) => ({
       month: m,
-      'With Mortgage':    Math.max(0, Math.round(currentSavings + monthlyCashflow * i)),
-      'Without Mortgage': Math.round(currentSavings + monthlyNetNoLoan * i),
+      [withMortgageKey]:    Math.max(0, Math.round(currentSavings + monthlyCashflow * i)),
+      [withoutMortgageKey]: Math.round(currentSavings + monthlyNetNoLoan * i),
     }));
-  }, [currentSavings, monthlyCashflow, monthlyNetNoLoan]);
+  }, [currentSavings, monthlyCashflow, monthlyNetNoLoan, withMortgageKey, withoutMortgageKey]);
 
   const dti = monthlyIncBase > 0
     ? (((bestScenario.monthly_debt_payments ?? 0) + monthlyPayment) / monthlyIncBase * 100)
@@ -89,39 +93,39 @@ export default function SimulationResults({
         {/* Back */}
         <button onClick={onBack} className="flex items-center gap-2 text-sm text-white/40 hover:text-white transition cursor-pointer">
           <ChevronLeft className="w-4 h-4" />
-          Back to simulations
+          {t('res_back')}
         </button>
 
         {/* Page title */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Simulation Results</h1>
+            <h1 className="text-2xl font-bold text-white">{t('res_title')}</h1>
             <p className="text-white/40 text-sm mt-0.5">
               {simFormData?.propertyType} in {simFormData?.city} — SAR {fmt(simFormData?.homePrice)}
             </p>
           </div>
           <span className={`px-3 py-1.5 rounded-full text-xs font-bold border ${risk.cls}`}>
-            {risk.label} Risk
+            {risk.label} {t('res_risk_suffix')}
           </span>
         </div>
 
-        {/* ── Stat cards ─────────────────────────────────────────────────── */}
+        {/* Stat cards */}
         <div className="grid grid-cols-3 gap-5">
           {[
             {
               icon: AlertCircle, iconColor: '#ef4444',
-              label: 'Risk Level', value: risk.label,
-              sub: `Financial score: ${Math.round(bestScenario.scenario_score ?? 0)}/100`,
+              label: t('res_stat_risk'), value: risk.label,
+              sub: `${t('res_fin_score')}: ${Math.round(bestScenario.scenario_score ?? 0)}/100`,
             },
             {
               icon: DollarSign, iconColor: '#0abfb8',
-              label: 'Expected Monthly Balance', value: `SAR ${fmt(monthlyCashflow)}`,
-              sub: 'After mortgage & expenses',
+              label: t('res_stat_balance'), value: `SAR ${fmt(monthlyCashflow)}`,
+              sub: t('res_stat_balance_sub'),
             },
             {
               icon: TrendingUp, iconColor: '#3b82f6',
-              label: 'Expected Monthly Savings', value: `SAR ${fmt(Math.max(0, monthlyCashflow))}`,
-              sub: 'Estimated monthly surplus',
+              label: t('res_stat_savings'), value: `SAR ${fmt(Math.max(0, monthlyCashflow))}`,
+              sub: t('res_stat_savings_sub'),
             },
           ].map(({ icon: Icon, iconColor, label, value, sub }) => (
             <div key={label} className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
@@ -139,9 +143,9 @@ export default function SimulationResults({
 
         <div className="grid grid-cols-5 gap-5">
 
-          {/* ── Predicted Financial Balance chart ──────────────────────── */}
+          {/* Predicted Financial Balance chart */}
           <div className="col-span-3 bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
-            <h3 className="font-semibold text-white text-sm mb-4">Predicted Financial Balance</h3>
+            <h3 className="font-semibold text-white text-sm mb-4">{t('res_chart_title')}</h3>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={chartData} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" />
@@ -150,34 +154,34 @@ export default function SimulationResults({
                   tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
                 <Tooltip content={<ChartTip />} />
                 <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: '#ffffff80' }} />
-                <Line type="monotone" dataKey="With Mortgage"    stroke="#0abfb8" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Without Mortgage" stroke="#3b82f6" strokeWidth={2} dot={false} strokeDasharray="5 3" />
+                <Line type="monotone" dataKey={withMortgageKey}    stroke="#0abfb8" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey={withoutMortgageKey} stroke="#3b82f6" strokeWidth={2} dot={false} strokeDasharray="5 3" />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
-          {/* ── Digital Twin widget ───────────────────────────────────── */}
+          {/* Digital Twin widget */}
           <div className="col-span-2 bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-2xl p-5 space-y-4">
             <div className="flex items-center gap-2 mb-2">
               <BarChart2 className="w-4 h-4 text-[#0abfb8]" />
-              <h3 className="font-semibold text-sm text-white">Digital Twin</h3>
+              <h3 className="font-semibold text-sm text-white">{t('res_twin_title')}</h3>
             </div>
 
             {[
               {
-                label: 'Available for Savings',
+                label: t('res_avail_savings'),
                 value: `SAR ${fmt(Math.max(0, monthlyCashflow))}`,
                 pct: Math.min(100, Math.max(0, savingsCapacity)),
                 color: '#0abfb8',
               },
               {
-                label: 'Debt-to-Income Ratio',
+                label: t('res_dti'),
                 value: `${Math.min(100, dti).toFixed(1)}%`,
                 pct: Math.min(100, dti),
                 color: dti > 35 ? '#ef4444' : '#f59e0b',
               },
               {
-                label: 'Savings Capacity',
+                label: t('res_savings_cap'),
                 value: `${Math.max(0, savingsCapacity).toFixed(1)}%`,
                 pct: Math.min(100, Math.max(0, savingsCapacity)),
                 color: '#3b82f6',
@@ -196,17 +200,17 @@ export default function SimulationResults({
           </div>
         </div>
 
-        {/* ── Quick Summary + Compare button ──────────────────────────── */}
+        {/* Quick Summary + Compare button */}
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
-          <h3 className="font-semibold text-white text-sm mb-4">Quick Summary</h3>
+          <h3 className="font-semibold text-white text-sm mb-4">{t('res_summary_title')}</h3>
           <div className="grid grid-cols-2 gap-x-8 gap-y-3">
             {[
-              { label: 'Monthly Mortgage Payment', value: `SAR ${fmt(monthlyPayment)}` },
-              { label: 'Total Interest Paid',      value: `SAR ${fmt(totalInterest)}` },
-              { label: 'Total Amount Payable',     value: `SAR ${fmt(totalPayable)}` },
-              { label: 'Remaining Monthly Income', value: `SAR ${fmt(monthlyCashflow)}` },
-              { label: 'Loan Amount',              value: `SAR ${fmt(simFormData?.loanAmount)}` },
-              { label: 'Loan Term',                value: `${simFormData?.loanTerm ?? '—'} years` },
+              { label: t('res_monthly_payment'), value: `SAR ${fmt(monthlyPayment)}` },
+              { label: t('res_total_interest'),  value: `SAR ${fmt(totalInterest)}` },
+              { label: t('res_total_payable'),   value: `SAR ${fmt(totalPayable)}` },
+              { label: t('res_remaining_income'),value: `SAR ${fmt(monthlyCashflow)}` },
+              { label: t('res_loan_amount'),     value: `SAR ${fmt(simFormData?.loanAmount)}` },
+              { label: t('res_loan_term'),       value: `${simFormData?.loanTerm ?? '—'} ${t('res_years')}` },
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between border-b border-white/8 pb-2">
                 <span className="text-xs text-white/40">{label}</span>
@@ -219,7 +223,7 @@ export default function SimulationResults({
             onClick={onCompareScenarios}
             className="mt-5 w-full py-3 rounded-xl bg-[#0abfb8] text-[#07111d] text-sm font-semibold hover:bg-[#08aaa4] transition cursor-pointer"
           >
-            Compare Scenarios
+            {t('res_compare')}
           </button>
         </div>
 
