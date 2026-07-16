@@ -3,6 +3,7 @@ import LandingPage from "./pages/LandingPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import AdminPanel from "./pages/AdminPanel";
+import Overview from "./pages/Overview";
 import { 
   Home, 
   PieChart, 
@@ -24,6 +25,9 @@ import {
   Lock,
   Wallet,
   Shield,
+  BarChart2,
+  Clock,
+  PlusCircle,
 } from 'lucide-react';
 import { apiService } from './services/api';
 
@@ -40,7 +44,9 @@ function App() {
 
   // Active navigation tab on the dashboard
 const [activeTab, setActiveTab] = useState(() => {
-  return localStorage.getItem('roya_active_tab') || 'Home';
+  // Migrate stale 'Home' persisted state → 'Overview' (renamed tab)
+  const saved = localStorage.getItem('roya_active_tab');
+  return (!saved || saved === 'Home') ? 'Overview' : saved;
 });
 
   // --- FINANCIAL PROFILE STATE VARIABLES (USER PROFILE) ---
@@ -1089,7 +1095,7 @@ const handleSignOut = () => {
   setUserRole('user');
   setUserEmail('');
   setCurrentView("landing");
-  setActiveTab("Home");
+  setActiveTab("Overview");
 
   setFormData({
     name: "",
@@ -1512,103 +1518,147 @@ if (currentView === "landing") {
 
   // --- RENDER VIEW 2: MAIN DASHBOARD ---
   return (
-    <div className="flex min-h-screen bg-[#1A1A1C] text-white">
+    <div className="flex h-screen overflow-hidden bg-[#f6f8fa]">
       
-      {/* Sidebar (Left Navigation) */}
-      <aside className="w-64 bg-[#0E1326] border-r border-white/5 flex flex-col justify-between p-6 shrink-0">
-        <div>
-          {/* Logo Brand Header */}
-          <div className="flex items-center gap-3 mb-10 px-2">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-tr from-brand-cyan to-brand-green flex items-center justify-center shadow-lg shadow-brand-cyan/20">
-              <Activity className="w-5 h-5 text-[#0E1326] stroke-[2.5]" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold font-display tracking-tight leading-none bg-gradient-to-r from-white via-white to-brand-cyan bg-clip-text text-transparent">
-                Ro'ya Al-Maliya
-              </h1>
-              <span className="text-[9px] text-brand-gray tracking-wider uppercase font-semibold">AI Digital Twin</span>
-            </div>
-          </div>
+      {/* ── Sidebar — Figma design ─────────────────────────────────────────── */}
+      <aside className="w-[220px] bg-[#1a4a56] flex flex-col shrink-0">
 
-          {/* Navigation Links */}
-          <nav className="space-y-1">
-            {[
-              { name: 'Home', icon: Home },
-              { name: 'Budget', icon: PieChart },
-              { name: 'Debt Manager', icon: Sliders },
-              { name: 'Invest', icon: TrendingUp },
-              { name: 'Profile', icon: UserIcon },
-              ...(userRole === 'admin' ? [{ name: 'Admin', icon: Shield }] : []),
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.name;
-              return (
-                <button
-                  key={tab.name}
-                  onClick={() => setActiveTab(tab.name)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 ${
-                    isActive 
-                      ? 'bg-gradient-to-r from-[#161B30] to-[#1E2540] text-brand-cyan border-l-2 border-brand-cyan shadow-md shadow-brand-cyan/5' 
-                      : 'text-brand-gray hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-brand-cyan' : 'text-brand-gray'}`} />
-                  {tab.name}
-                </button>
-              );
-            })}
-          </nav>
+        {/* Hamburger toggle */}
+        <div className="px-5 pt-6 pb-3">
+          <button className="text-white/60 hover:text-white transition">
+            <svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="0" y1="2"  x2="22" y2="2"/>
+              <line x1="0" y1="9"  x2="22" y2="9"/>
+              <line x1="0" y1="16" x2="22" y2="16"/>
+            </svg>
+          </button>
         </div>
 
-        {/* Sign Out Button */}
-        <div>
-          <button 
+        {/* Primary navigation (matches Figma) */}
+        <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
+          {[
+            { name: 'Overview',         label: 'Overview',               icon: Home       },
+            { name: 'NewSim',           label: 'New simulation',         icon: PlusCircle },
+            { name: 'PrevSim',          label: 'Previous simulation',    icon: Clock      },
+            { name: 'Recommendations',  label: 'Recommendations',        icon: CheckCircle},
+            { name: 'FinancialInfo',    label: 'Financial Information',  icon: BarChart2  },
+          ].map(({ name, label, icon: Icon }) => {
+            const isActive = activeTab === name;
+            return (
+              <button
+                key={name}
+                onClick={() => setActiveTab(name)}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/65 hover:text-white hover:bg-white/8'
+                }`}
+              >
+                <Icon className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate text-left">{label}</span>
+              </button>
+            );
+          })}
+
+          {/* Divider */}
+          <div className="border-t border-white/10 my-2" />
+
+          {/* Legacy tools — existing functionality kept accessible */}
+          <p className="text-white/30 text-[10px] uppercase tracking-wider px-4 py-1">Tools</p>
+          {[
+            { name: 'Budget',       label: 'Budget Tracker', icon: PieChart  },
+            { name: 'Debt Manager', label: 'Debt Manager',   icon: Sliders   },
+            { name: 'Invest',       label: 'Investments',    icon: TrendingUp },
+          ].map(({ name, label, icon: Icon }) => {
+            const isActive = activeTab === name;
+            return (
+              <button
+                key={name}
+                onClick={() => setActiveTab(name)}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/50 hover:text-white hover:bg-white/8'
+                }`}
+              >
+                <Icon className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate text-left">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Bottom section — Settings, Admin, Log Out */}
+        <div className="px-3 pb-6 border-t border-white/10 pt-3 space-y-0.5">
+          {[
+            { name: 'Profile', label: 'Settings', icon: Sliders },
+            ...(userRole === 'admin' ? [{ name: 'Admin', label: 'Admin Panel', icon: Shield }] : []),
+          ].map(({ name, label, icon: Icon }) => {
+            const isActive = activeTab === name;
+            return (
+              <button
+                key={name}
+                onClick={() => setActiveTab(name)}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
+                  isActive
+                    ? 'bg-white/15 text-white'
+                    : 'text-white/65 hover:text-white hover:bg-white/8'
+                }`}
+              >
+                <Icon className="w-4 h-4 flex-shrink-0" />
+                <span className="truncate text-left">{label}</span>
+              </button>
+            );
+          })}
+          <button
             onClick={handleSignOut}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/5 transition cursor-pointer"
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-white/65 hover:text-white hover:bg-white/8 transition-all duration-200 cursor-pointer"
           >
-            <LogOut className="w-4 h-4 text-red-400" />
-            Sign Out
+            <LogOut className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate text-left">Log Out</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-h-screen overflow-y-auto">
-        
-        {/* Top Header */}
-        <header className="flex items-center justify-between px-8 py-5 border-b border-white/5 bg-[#1E2235]/20 backdrop-blur-md sticky top-0 z-10">
-          <div>
-            <h2 className="text-xl font-bold font-display text-white">Welcome, {userProfile.name}</h2>
-            <p className="text-xs text-brand-gray">Ro'ya AI twin for {userProfile.city} demographics.</p>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <span className="text-[10px] text-brand-gray bg-white/5 border border-white/10 px-3 py-1 rounded-full">
-              Region: {userProfile.city}
-            </span>
-            
-            {/* Live Mode Toggle Switch */}
-            <button 
-              onClick={() => setIsLiveMode(!isLiveMode)}
-              className={`px-3 py-1.5 rounded-full border text-[10px] font-bold flex items-center gap-1.5 transition-all duration-300 cursor-pointer ${
-                isLiveMode 
-                  ? 'bg-brand-cyan/15 border-brand-cyan text-brand-cyan shadow-md shadow-brand-cyan/5' 
-                  : 'bg-white/5 border-white/10 text-brand-gray hover:text-white'
-              }`}
-            >
-              <Activity className="w-3.5 h-3.5" />
-              {isLiveMode ? 'Live API Mode' : 'Local Mock Mode'}
-            </button>
+      <main className="flex-1 flex flex-col overflow-y-auto">
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-green/10 text-brand-green text-xs font-semibold border border-brand-green/20">
-              <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse" />
-              Healthy Status
-            </span>
-          </div>
-        </header>
+        {/* ── Overview Tab (new Figma design) ─────────────────────────────── */}
+        {activeTab === 'Overview' && (
+          <Overview
+            userProfile={userProfile}
+            healthScore={healthScore}
+            defaultProbability={defaultProbability}
+            creditClass={creditClass}
+            cashflow={cashflow}
+            transactions={transactions}
+            budgets={budgets}
+            aiBudget={aiBudget}
+            liabilities={liabilities}
+            expenseText={expenseText}
+            setExpenseText={setExpenseText}
+            expenseLoading={expenseLoading}
+            expenseResult={expenseResult}
+            handleAddExpense={handleAddExpense}
+            setActiveModal={setActiveModal}
+          />
+        )}
 
-        {/* Tab Selector Content */}
-        {activeTab === 'Home' && (
+        {/* ── Coming Soon pages (Task #6 simulation system) ──────────────── */}
+        {['NewSim', 'PrevSim', 'Recommendations', 'FinancialInfo'].includes(activeTab) && (
+          <div className="flex-1 flex items-center justify-center bg-[#f6f8fa] min-h-screen">
+            <div className="text-center p-10">
+              <div className="w-16 h-16 bg-white rounded-2xl border border-gray-100 shadow-sm flex items-center justify-center mx-auto mb-4">
+                <Sparkles className="w-7 h-7 text-[#2a9d8f]" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-700 mb-2">Coming Soon</h2>
+              <p className="text-gray-400 text-sm max-w-xs mx-auto">This feature is being built and will be available soon.</p>
+            </div>
+          </div>
+        )}
+
+        {/* ── Legacy Home content — preserved as dead code, Overview replaced it ── */}
+        {activeTab === '_legacy_home' && (
           <div className="p-8 space-y-6 flex-grow">
             
             {/* Top Tier: KPIs */}
