@@ -64,17 +64,20 @@ def verify_password(plain: str, hashed: str) -> bool:
 # ── DB migration: add auth columns to existing tables ─────────
 def run_db_migrations():
     with engine.connect() as conn:
-        for col, definition in [
-            ("email",         "VARCHAR"),
-            ("password_hash", "VARCHAR"),
-            ("role",          "VARCHAR DEFAULT 'user'"),
+        for table, col, definition in [
+            ("user_profiles", "email",              "VARCHAR"),
+            ("user_profiles", "password_hash",      "VARCHAR"),
+            ("user_profiles", "role",               "VARCHAR DEFAULT 'user'"),
+            # Stores the user-corrected category for an expense, used to
+            # collect feedback for future model retraining.
+            ("expenses",      "confirmed_category", "VARCHAR"),
         ]:
             try:
                 conn.execute(text(
-                    f"ALTER TABLE user_profiles ADD COLUMN {col} {definition}"
+                    f"ALTER TABLE {table} ADD COLUMN {col} {definition}"
                 ))
                 conn.commit()
-                print(f"[MIGRATION] Added column: {col}")
+                print(f"[MIGRATION] Added column: {table}.{col}")
             except Exception:
                 pass  # column already exists
 
@@ -1616,6 +1619,7 @@ async def save_expense(
                 "amount": expense.amount,
                 "category": expense.category,
                 "confidence": expense.confidence,
+                "confirmed_category": expense.confirmed_category,
                 "created_at": (
                     expense.created_at.isoformat()
                     if expense.created_at
@@ -1638,6 +1642,116 @@ async def save_expense(
 
     finally:
         db.close()
+
+class ConfirmCategoryRequest(BaseModel):
+    confirmed_category: str = Field(..., min_length=1)
+
+
+VALID_EXPENSE_CATEGORIES = {
+    "Food & Dining",
+    "Rent & Housing",
+    "Travel & Transport",
+    "Utilities",
+    "Shopping",
+    "Health & Fitness",
+    "Entertainment",
+    "Investment",
+    "Salary",
+    "Education",
+    "Other",
+}
+
+
+@app.patch("/api/expenses/{expense_id}/confirm-category")
+async def confirm_expense_category(
+    expense_id: int,
+    request: ConfirmCategoryRequest,
+    authorization: Optional[str] = Header(None),
+):
+    """
+    Allow an authenticated user to confirm or correct the AI-predicted
+    category for one of their own expenses.  Admins may correct any
+    expense.  The confirmed value is stored and can be exported to a CSV
+    for the next model retraining run.
+
+    Requires:  Authorization: Bearer <jwt>
+    """
+    # ── Authenticate ─────────────────────────────────────────────
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Token required.")
+
+    token = authorization[len("Bearer "):].strip()
+
+    try:
+        payload = decode_access_token(token)
+    except pyjwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired.")
+    except pyjwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token.")
+
+    requester_id = int(payload["sub"])
+    requester_role = payload.get("role", "user")
+
+    # ── Validate category ─────────────────────────────────────────
+    if request.confirmed_category not in VALID_EXPENSE_CATEGORIES:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"Invalid category '{request.confirmed_category}'. "
+                f"Valid options: {sorted(VALID_EXPENSE_CATEGORIES)}"
+            ),
+        )
+
+    db = SessionLocal()
+
+    try:
+        expense = (
+            db.query(Expense)
+            .filter(Expense.id == expense_id)
+            .first()
+        )
+
+        if expense is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Expense not found.",
+            )
+
+        # ── Authorise: owner or admin only ────────────────────────
+        if expense.user_id != requester_id and requester_role != "admin":
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have permission to modify this expense.",
+            )
+
+        expense.confirmed_category = request.confirmed_category
+
+        db.commit()
+        db.refresh(expense)
+
+        return {
+            "status": "success",
+            "message": "Category confirmed successfully.",
+            "expense_id": expense.id,
+            "original_category": expense.category,
+            "confirmed_category": expense.confirmed_category,
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as error:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to confirm category: {error}",
+        )
+
+    finally:
+        db.close()
+
 
 @app.get("/api/users/{user_id}/expenses")
 async def get_user_expenses(user_id: int):
@@ -1681,6 +1795,7 @@ async def get_user_expenses(user_id: int):
                     "amount": expense.amount,
                     "category": expense.category,
                     "confidence": expense.confidence,
+                    "confirmed_category": expense.confirmed_category,
                     "created_at": (
                         expense.created_at.isoformat()
                         if expense.created_at

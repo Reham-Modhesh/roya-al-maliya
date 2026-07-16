@@ -43,6 +43,9 @@ class Expense(Base):
     amount = Column(Float, nullable=False)
     category = Column(String, nullable=False)
     confidence = Column(Float, nullable=True)
+    # User-confirmed category — set when the user corrects or confirms the AI prediction.
+    # NULL means the user has not reviewed this expense yet.
+    confirmed_category = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

@@ -23,6 +23,11 @@ CATEGORY_MAPPING = {
     "dining": "Food & Dining",
     "restaurant": "Food & Dining",
     "restaurants": "Food & Dining",
+    "groceries": "Food & Dining",
+    "grocery": "Food & Dining",
+    "supermarket": "Food & Dining",
+    "coffee": "Food & Dining",
+    "cafe": "Food & Dining",
 
     # Housing
     "rent": "Rent & Housing",
@@ -33,21 +38,31 @@ CATEGORY_MAPPING = {
     "travel": "Travel & Transport",
     "transport": "Travel & Transport",
     "transportation": "Travel & Transport",
+    "uber/lyft": "Travel & Transport",
+    "uber": "Travel & Transport",
+    "lyft": "Travel & Transport",
+    "taxi": "Travel & Transport",
+    "ride share": "Travel & Transport",
+    "rideshare": "Travel & Transport",
 
     # Utilities
     "utilities": "Utilities",
     "bills": "Utilities",
     "bill": "Utilities",
+    "phone": "Utilities",
 
     # Shopping
     "shopping": "Shopping",
     "merchandise": "Shopping",
+    "retail": "Shopping",
 
     # Health
     "health": "Health & Fitness",
     "health & fitness": "Health & Fitness",
     "fitness": "Health & Fitness",
     "medical": "Health & Fitness",
+    "pharmacy": "Health & Fitness",
+    "healthcare": "Health & Fitness",
 
     # Entertainment
     "entertainment": "Entertainment",
@@ -56,9 +71,16 @@ CATEGORY_MAPPING = {
     "investment": "Investment",
     "investments": "Investment",
 
-    # Income
+    # Income / Salary
     "salary": "Salary",
     "income": "Salary",
+    "direct deposit": "Salary",
+    "payroll": "Salary",
+    "wire transfer": "Salary",
+
+    # Education
+    "tuition": "Education",
+    "education": "Education",
 
     # Other
     "other": "Other",
@@ -72,18 +94,12 @@ CATEGORY_MAPPING = {
 MANUAL_EXAMPLES = {
 
     "Food & Dining": [
+        # Restaurants
         "restaurant payment",
         "paid for restaurant",
         "dinner at restaurant",
         "lunch at restaurant",
         "breakfast at restaurant",
-        "coffee at starbucks",
-        "starbucks coffee",
-        "coffee shop",
-        "cafe payment",
-        "paid for coffee",
-        "food delivery",
-        "ordered food",
         "restaurant bill",
         "meal payment",
         "mcdonalds meal",
@@ -91,9 +107,32 @@ MANUAL_EXAMPLES = {
         "kfc restaurant",
         "burger king meal",
         "pizza restaurant",
+        "fast food",
+        "dine out",
+        "takeout order",
+        "food delivery",
+        "ordered food",
+        # Coffee / Cafes
+        "coffee at starbucks",
+        "starbucks coffee",
+        "starbucks",
+        "coffee shop",
+        "cafe payment",
+        "paid for coffee",
+        "super card",
+        # Groceries / Supermarkets
         "grocery food purchase",
         "supermarket groceries",
         "bought groceries",
+        "weekly groceries",
+        "grocery store",
+        "supermarket",
+        "fresh market",
+        "whole foods",
+        "bought food",
+        "grocery shopping",
+        "food shopping",
+        "produce purchase",
     ],
 
     "Rent & Housing": [
@@ -102,30 +141,61 @@ MANUAL_EXAMPLES = {
         "apartment rent",
         "house rent",
         "paid landlord",
+        "landlord payment",
         "housing payment",
         "mortgage payment",
         "monthly mortgage",
+        "home mortgage",
         "apartment maintenance",
         "home maintenance",
+        "lease payment",
+        "property payment",
+        "condo fee",
+        "home rent",
+        "rent due",
+        "rent transfer",
+        "paid rent",
+        "apartment fee",
+        "housing fee",
+        "property rent",
+        "studio rent",
     ],
 
     "Travel & Transport": [
+        # Ride sharing
         "uber ride",
         "uber trip",
+        "uber lyft",
+        "lyft ride",
+        "careem ride",
         "taxi ride",
         "taxi payment",
-        "careem ride",
+        "rideshare payment",
+        "ride payment",
+        # Public transit
         "bus ticket",
         "train ticket",
+        "metro ticket",
+        "subway ticket",
+        "bus fare",
+        # Air travel
         "flight ticket",
         "airline ticket",
         "airport taxi",
+        "plane ticket",
+        "air travel",
+        # Fuel / Driving
         "fuel payment",
         "gas station",
         "car fuel",
+        "petrol",
+        "gasoline",
+        "fill up tank",
+        # Other transport
         "parking payment",
         "car rental",
-        "metro ticket",
+        "toll payment",
+        "vehicle maintenance",
     ],
 
     "Utilities": [
@@ -140,21 +210,44 @@ MANUAL_EXAMPLES = {
         "paid electricity",
         "paid water bill",
         "wifi payment",
+        "broadband bill",
+        "gas bill",
+        "cable bill",
+        "power bill",
+        "phone bill",
+        "cell phone bill",
+        "telecom bill",
     ],
 
     "Shopping": [
+        # Online
         "amazon purchase",
         "amazon electronics",
-        "shopping mall",
-        "clothes purchase",
-        "bought clothes",
         "online shopping",
-        "electronics purchase",
-        "bought laptop",
-        "bought phone",
+        "online order",
+        "ebay purchase",
+        # In-store
+        "shopping mall",
         "store purchase",
         "retail purchase",
+        "best buy",
+        "best buy purchase",
+        "electronics purchase",
+        # Clothes / Personal
+        "clothes purchase",
+        "bought clothes",
+        "clothing store",
         "shoes purchase",
+        "fashion purchase",
+        "makeup skin care",
+        "makeup purchase",
+        "cosmetics",
+        # Electronics
+        "bought laptop",
+        "bought phone",
+        "gadget purchase",
+        "subscription box",
+        "sub box",
     ],
 
     "Health & Fitness": [
@@ -163,23 +256,63 @@ MANUAL_EXAMPLES = {
         "medical bill",
         "pharmacy purchase",
         "medicine purchase",
+        "drug store purchase",
+        "pharmacy",
         "gym membership",
+        "gym fee",
         "fitness membership",
         "health insurance",
         "dental clinic",
         "dentist payment",
+        "optician",
+        "vision care",
+        "lab test",
+        "blood test",
+        "medical appointment",
+        "clinic visit",
+        "prescription medicine",
+        "health checkup",
+        "specialist visit",
+        "urgent care",
+        "chiropractor",
+        "therapy session",
+        "yoga membership",
+        "sports club",
+        "health supplement",
+        "vitamin purchase",
     ],
 
     "Entertainment": [
         "cinema ticket",
         "movie ticket",
         "netflix subscription",
+        "netflix",
         "spotify subscription",
+        "spotify",
         "gaming purchase",
         "video game",
         "concert ticket",
         "entertainment payment",
         "theme park ticket",
+        "apple music",
+        "youtube premium",
+        "hulu subscription",
+        "disney plus",
+        "streaming service",
+        "live show",
+        "bowling",
+        "game purchase",
+        "app purchase",
+        "museum ticket",
+        "event ticket",
+        "stand up comedy",
+        "theater ticket",
+        "amusement park",
+        "escape room",
+        "karting",
+        "golf game",
+        "sports event ticket",
+        "music festival",
     ],
 
     "Investment": [
@@ -191,6 +324,22 @@ MANUAL_EXAMPLES = {
         "portfolio investment",
         "etf investment",
         "shares purchase",
+        "brokerage deposit",
+        "retirement fund",
+        "index fund",
+        "crypto purchase",
+        "bitcoin purchase",
+        "dividend reinvestment",
+        "buy shares",
+        "invest in stocks",
+        "stock purchase",
+        "equity investment",
+        "savings investment",
+        "trading account deposit",
+        "investment transfer",
+        "stock market",
+        "bond purchase",
+        "ipo purchase",
     ],
 
     "Salary": [
@@ -202,6 +351,37 @@ MANUAL_EXAMPLES = {
         "received salary",
         "employer salary payment",
         "monthly payroll",
+        "direct deposit",
+        "paycheck deposit",
+        "wage deposit",
+        "income deposit",
+        "wire transfer",
+        "bank transfer received",
+        "transferred funds",
+        "employer payment",
+        "bi-weekly paycheck",
+        "biweekly salary",
+        "freelance payment",
+        "consulting income",
+        "contract payment",
+        "work income",
+        "job salary",
+        "earned income",
+    ],
+
+    "Education": [
+        "tuition payment",
+        "school tuition",
+        "college tuition",
+        "university fee",
+        "course fee",
+        "education payment",
+        "student loan payment",
+        "textbook purchase",
+        "school supplies",
+        "exam fee",
+        "certification fee",
+        "online course",
     ],
 
     "Other": [
@@ -211,6 +391,8 @@ MANUAL_EXAMPLES = {
         "general expense",
         "uncategorized transaction",
         "misc purchase",
+        "general payment",
+        "unclassified expense",
     ],
 
     # ── Arabic examples ──────────────────────────────────────────
@@ -444,9 +626,61 @@ def standardize_category(category):
 # LOAD DATA
 # ============================================================
 
+def load_user_confirmed_categories(feedback_csv_path):
+    """
+    Load user-confirmed categorizations exported from the application
+    database.  Returns an empty DataFrame if the file does not exist.
+    The CSV must have columns: Transaction Description, Category
+    """
+
+    if not os.path.exists(feedback_csv_path):
+        print(
+            "[INFO] No user feedback file found "
+            f"({feedback_csv_path}). Skipping."
+        )
+        return pd.DataFrame(
+            columns=["Transaction Description", "Category"]
+        )
+
+    df = pd.read_csv(feedback_csv_path)
+
+    # Accept either "confirmed_category" or "Category" column names.
+    if "confirmed_category" in df.columns and "Category" not in df.columns:
+        df = df.rename(
+            columns={"confirmed_category": "Category"}
+        )
+
+    required = {"Transaction Description", "Category"}
+
+    if not required.issubset(df.columns):
+        print(
+            "[WARNING] User feedback CSV is missing required columns. "
+            "Expected: Transaction Description, Category. Skipping."
+        )
+        return pd.DataFrame(
+            columns=["Transaction Description", "Category"]
+        )
+
+    # Only keep rows that have a confirmed category.
+    df = df.dropna(subset=["Category"])
+    df = df[df["Category"].str.strip() != ""]
+
+    # Validate that categories are in our standard set.
+    valid_categories = set(CATEGORY_MAPPING.values())
+
+    df = df[df["Category"].isin(valid_categories)].copy()
+
+    print(
+        f"User Feedback Records Loaded: {len(df)}"
+    )
+
+    return df[["Transaction Description", "Category"]]
+
+
 def load_and_standardize_data(
     expenses_csv_path,
-    personal_finance_path
+    personal_finance_path,
+    user_feedback_path=None,
 ):
 
     print("\n--- Loading and Standardizing Datasets ---")
@@ -468,10 +702,15 @@ def load_and_standardize_data(
 
     exp = pd.DataFrame()
 
-    exp["Transaction Description"] = (
-        df_exp["Description"]
-        .fillna("")
-        .astype(str)
+    # Use Description when available; fall back to Category name so rows
+    # with no description still contribute a training signal.
+    exp["Transaction Description"] = df_exp.apply(
+        lambda row: (
+            str(row["Description"]).strip()
+            if pd.notna(row["Description"]) and str(row["Description"]).strip()
+            else str(row["Category"]).strip()
+        ),
+        axis=1,
     )
 
     exp["Category"] = (
@@ -549,13 +788,36 @@ def load_and_standardize_data(
             .apply(standardize_category)
         )
 
+        # Exclude "Other" records from the Personal Finance dataset —
+        # their descriptions are too varied and ambiguous, which adds
+        # noise that hurts accuracy on all other categories.
+        pf = pf[pf["Category"] != "Other"].copy()
+
         frames.append(pf)
 
-        print(f"Personal Finance Dataset Records: {len(pf)}")
+        print(f"Personal Finance Dataset Records (excl. Other): {len(pf)}")
 
     else:
 
         print("Personal Finance Dataset Records: 0 (skipped)")
+
+    # --------------------------------------------------------
+    # USER FEEDBACK (confirmed categorizations)
+    # --------------------------------------------------------
+
+    if user_feedback_path is not None:
+
+        feedback_df = load_user_confirmed_categories(
+            user_feedback_path
+        )
+
+        if len(feedback_df) > 0:
+
+            frames.append(feedback_df)
+
+            print(
+                f"User Feedback Records Added: {len(feedback_df)}"
+            )
 
     # --------------------------------------------------------
     # COMBINE
@@ -613,7 +875,7 @@ def add_manual_training_examples(df):
     # Repeat curated examples to give strong,
     # clear signals for common financial transactions.
 
-    repeat_count = 12
+    repeat_count = 15
 
     for source in (MANUAL_EXAMPLES, MANUAL_EXAMPLES_AR):
         for category, descriptions in source.items():
@@ -946,6 +1208,13 @@ if __name__ == "__main__":
         "expense_categorizer_model.pkl"
     )
 
+    # User-confirmed categorizations exported from the app database.
+    # Run `python export_confirmed_categories.py` to refresh this file
+    # before retraining to incorporate the latest user feedback.
+    USER_FEEDBACK_CSV = (
+        "user_confirmed_categories.csv"
+    )
+
     base_dir = os.path.dirname(
         os.path.abspath(__file__)
     )
@@ -965,6 +1234,11 @@ if __name__ == "__main__":
         MODEL_PATH
     )
 
+    user_feedback_path = os.path.join(
+        base_dir,
+        USER_FEEDBACK_CSV
+    )
+
     try:
 
         # 1. Load datasets.
@@ -972,7 +1246,8 @@ if __name__ == "__main__":
         combined_df = (
             load_and_standardize_data(
                 expenses_path,
-                personal_finance_path
+                personal_finance_path,
+                user_feedback_path,
             )
         )
 
