@@ -119,9 +119,13 @@ const [activeTab, setActiveTab] = useState(() => {
     education: "",
     city: '',
     savings: '',
-
     monthlyDebtPayments: '',
+    creditScore: '',
+  });
 
+  const [formErrors, setFormErrors] = useState({
+    savings: '',
+    monthlyDebt: '',
     creditScore: '',
   });
 
@@ -518,6 +522,27 @@ const categoryMapping = {
   e.preventDefault();
 
   const computedAge = calcAge(formData.dob);
+
+  // Validate the three required fields with inline messages
+  const errs = { savings: '', monthlyDebt: '', creditScore: '' };
+  if (formData.savings === '' || formData.savings === null) {
+    errs.savings = t('ob_err_savings_required');
+  }
+  if (formData.monthlyDebtPayments === '' || formData.monthlyDebtPayments === null) {
+    errs.monthlyDebt = t('ob_err_monthly_debt_required');
+  }
+  if (formData.creditScore === '' || formData.creditScore === null) {
+    errs.creditScore = t('ob_err_credit_score_required');
+  } else {
+    const cs = Number(formData.creditScore);
+    if (cs < 300 || cs > 850) {
+      errs.creditScore = t('ob_err_credit_score_range');
+    }
+  }
+  if (errs.savings || errs.monthlyDebt || errs.creditScore) {
+    setFormErrors(errs);
+    return;
+  }
 
   if (
     !formData.name.trim() ||
@@ -1573,10 +1598,14 @@ if (currentView === "landing") {
                   type="number"
                   min="0"
                   value={formData.savings}
-                  onChange={(e) => setFormData(prev => ({ ...prev, savings: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, savings: e.target.value }));
+                    setFormErrors(prev => ({ ...prev, savings: '' }));
+                  }}
                   placeholder="e.g. 50000"
                   className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
                 />
+                {formErrors.savings && <p className="text-xs text-red-400 mt-1">{formErrors.savings}</p>}
               </div>
 
               <div>
@@ -1585,10 +1614,14 @@ if (currentView === "landing") {
                   type="number"
                   min="0"
                   value={formData.monthlyDebtPayments}
-                  onChange={(e) => setFormData(prev => ({ ...prev, monthlyDebtPayments: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, monthlyDebtPayments: e.target.value }));
+                    setFormErrors(prev => ({ ...prev, monthlyDebt: '' }));
+                  }}
                   placeholder="e.g. 2000"
                   className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
                 />
+                {formErrors.monthlyDebt && <p className="text-xs text-red-400 mt-1">{formErrors.monthlyDebt}</p>}
               </div>
             </div>
 
@@ -1600,10 +1633,14 @@ if (currentView === "landing") {
                 min="300"
                 max="850"
                 value={formData.creditScore}
-                onChange={(e) => setFormData(prev => ({ ...prev, creditScore: e.target.value }))}
+                onChange={(e) => {
+                  setFormData(prev => ({ ...prev, creditScore: e.target.value }));
+                  setFormErrors(prev => ({ ...prev, creditScore: '' }));
+                }}
                 placeholder="300 – 850"
                 className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
               />
+              {formErrors.creditScore && <p className="text-xs text-red-400 mt-1">{formErrors.creditScore}</p>}
             </div>
 
             {/* City/Location */}
