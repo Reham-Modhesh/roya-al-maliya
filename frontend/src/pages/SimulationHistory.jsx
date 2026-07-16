@@ -2,9 +2,9 @@ import React from 'react';
 import { Clock, Eye, AlertCircle } from 'lucide-react';
 
 const RISK_STYLE = {
-  Low:    'bg-green-50  text-green-600  border-green-200',
-  Medium: 'bg-yellow-50 text-yellow-600 border-yellow-200',
-  High:   'bg-red-50    text-red-600    border-red-200',
+  Low:    'bg-green-500/15 text-green-400 border-green-500/30',
+  Medium: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
+  High:   'bg-red-500/15 text-red-400 border-red-500/30',
 };
 
 function formatDate(iso) {
@@ -17,19 +17,19 @@ function formatDate(iso) {
 
 export default function SimulationHistory({ simHistory, onShowResult }) {
   return (
-    <div className="flex-1 bg-[#f6f8fa] p-8">
+    <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-4xl mx-auto">
 
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-800">Simulation History</h1>
-          <p className="text-gray-400 text-sm mt-1">Review and reload your previous financial simulations</p>
+          <h1 className="text-2xl font-bold text-white">Simulation History</h1>
+          <p className="text-white/40 text-sm mt-1">Review and reload your previous financial simulations</p>
         </div>
 
         {/* Table */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm overflow-hidden">
           {/* Table header */}
-          <div className="grid grid-cols-[2fr_1fr_1fr_auto] gap-4 px-6 py-4 border-b border-gray-50 text-xs font-semibold text-gray-400 uppercase tracking-wide">
+          <div className="grid grid-cols-[2fr_1fr_1fr_auto] gap-4 px-6 py-4 border-b border-white/8 text-xs font-semibold text-white/40 uppercase tracking-wide">
             <span>Type of simulation</span>
             <span>Risk level</span>
             <span>Time</span>
@@ -39,26 +39,26 @@ export default function SimulationHistory({ simHistory, onShowResult }) {
           {/* Rows */}
           {simHistory.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center mb-4">
-                <Clock className="w-5 h-5 text-gray-300" />
+              <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mb-4">
+                <Clock className="w-5 h-5 text-white/25" />
               </div>
-              <p className="text-gray-400 text-sm font-medium">No simulations yet</p>
-              <p className="text-gray-300 text-xs mt-1">Run a simulation to see it here</p>
+              <p className="text-white/40 text-sm font-medium">No simulations yet</p>
+              <p className="text-white/25 text-xs mt-1">Run a simulation to see it here</p>
             </div>
           ) : (
             simHistory.map((item, i) => (
               <div
                 key={item.id}
                 className={`grid grid-cols-[2fr_1fr_1fr_auto] gap-4 items-center px-6 py-4 ${
-                  i < simHistory.length - 1 ? 'border-b border-gray-50' : ''
-                } hover:bg-gray-50/50 transition`}
+                  i < simHistory.length - 1 ? 'border-b border-white/8' : ''
+                } hover:bg-white/3 transition`}
               >
                 {/* Type */}
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-teal-50 rounded-xl flex items-center justify-center">
-                    <AlertCircle className="w-4 h-4 text-[#2a9d8f]" />
+                  <div className="w-8 h-8 bg-[#0abfb8]/15 rounded-xl flex items-center justify-center">
+                    <AlertCircle className="w-4 h-4 text-[#0abfb8]" />
                   </div>
-                  <span className="text-sm font-medium text-gray-700">{item.type}</span>
+                  <span className="text-sm font-medium text-white">{item.type}</span>
                 </div>
 
                 {/* Risk */}
@@ -71,12 +71,12 @@ export default function SimulationHistory({ simHistory, onShowResult }) {
                 </div>
 
                 {/* Date */}
-                <span className="text-sm text-gray-400">{formatDate(item.date)}</span>
+                <span className="text-sm text-white/40">{formatDate(item.date)}</span>
 
                 {/* Action */}
                 <button
                   onClick={() => onShowResult(item)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a9d8f] text-white text-xs font-medium hover:bg-[#238a7d] transition cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0abfb8] text-[#07111d] text-xs font-semibold hover:bg-[#08aaa4] transition cursor-pointer"
                 >
                   <Eye className="w-3 h-3" />
                   Show Result

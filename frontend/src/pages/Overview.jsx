@@ -6,7 +6,7 @@ import {
 import { ChevronDown, TrendingUp, Sparkles, AlertCircle, CheckCircle2, BrainCircuit } from 'lucide-react';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
-const PIE_COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
+const PIE_COLORS = ['#0abfb8', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
 // ── Radial financial-score gauge ──────────────────────────────────────────────
 function ScoreGauge({ score }) {
@@ -15,17 +15,17 @@ function ScoreGauge({ score }) {
   const offset = circ * (1 - score / 100);
   return (
     <svg width="90" height="90" viewBox="0 0 90 90">
-      <circle cx="45" cy="45" r={r} fill="none" stroke="#e5e7eb" strokeWidth="7" />
+      <circle cx="45" cy="45" r={r} fill="none" stroke="#ffffff15" strokeWidth="7" />
       <circle
         cx="45" cy="45" r={r}
-        fill="none" stroke="#2a9d8f" strokeWidth="7"
+        fill="none" stroke="#0abfb8" strokeWidth="7"
         strokeLinecap="round"
         strokeDasharray={circ}
         strokeDashoffset={offset}
         transform="rotate(-90 45 45)"
       />
-      <text x="45" y="43" textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="bold" fill="#1a2332">{score}</text>
-      <text x="45" y="58" textAnchor="middle" dominantBaseline="middle" fontSize="9" fill="#6b7a8d">/100</text>
+      <text x="45" y="43" textAnchor="middle" dominantBaseline="middle" fontSize="16" fontWeight="bold" fill="#ffffff">{score}</text>
+      <text x="45" y="58" textAnchor="middle" dominantBaseline="middle" fontSize="9" fill="#ffffff60">/100</text>
     </svg>
   );
 }
@@ -34,8 +34,8 @@ function ScoreGauge({ score }) {
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-gray-100 rounded-xl shadow-lg p-3 text-xs">
-      <p className="font-semibold text-gray-700 mb-1">{label}</p>
+    <div className="bg-[#0d1e2e] border border-white/10 rounded-xl shadow-lg p-3 text-xs">
+      <p className="font-semibold text-white mb-1">{label}</p>
       {payload.map((p, i) => (
         <p key={i} style={{ color: p.color }}>
           {p.name}: {Number(p.value).toLocaleString()} SAR
@@ -63,17 +63,17 @@ export default function Overview({
   handleAddExpense,
   setActiveModal,
 }) {
-  const monthlyIncome  = cashflow.income    || 0;
+  const monthlyIncome   = cashflow.income    || 0;
   const monthlyExpenses = cashflow.expenses  || 0;
   const monthlySavings  = monthlyIncome - monthlyExpenses;
 
   // Risk classification
   const riskLevel = healthScore >= 75 ? 'Low' : healthScore >= 50 ? 'Medium' : 'High';
   const riskBg    = healthScore >= 75
-    ? 'bg-green-50 text-green-600 border-green-200'
+    ? 'bg-green-500/15 text-green-400 border-green-500/30'
     : healthScore >= 50
-      ? 'bg-yellow-50 text-yellow-600 border-yellow-200'
-      : 'bg-red-50 text-red-600 border-red-200';
+      ? 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30'
+      : 'bg-red-500/15 text-red-400 border-red-500/30';
 
   // Debt-to-income ratio (against annual income)
   const annualIncome = Number(userProfile.income) || 1;
@@ -122,15 +122,15 @@ export default function Overview({
   const totalSpending = spendingCategories.reduce((s, c) => s + c.value, 0);
 
   return (
-    <div className="p-6 space-y-5 bg-[#f6f8fa] min-h-full">
+    <div className="p-6 space-y-5 bg-[#07111d] min-h-full">
 
       {/* ── Page header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[#2a9d8f] text-sm font-medium">Welcome, {userProfile.name || 'User'}</p>
-          <h1 className="text-2xl font-bold text-gray-800 leading-tight">Overview</h1>
+          <p className="text-[#0abfb8] text-sm font-medium">Welcome, {userProfile.name || 'User'}</p>
+          <h1 className="text-2xl font-bold text-white leading-tight">Overview</h1>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition shadow-sm">
+        <button className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white/60 hover:bg-white/10 transition shadow-sm">
           Select <ChevronDown size={15} />
         </button>
       </div>
@@ -139,50 +139,50 @@ export default function Overview({
       <div className="grid grid-cols-3 gap-4">
 
         {/* Total Income */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center">
-              <TrendingUp size={15} className="text-[#2a9d8f]" />
+            <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 border border-[#0abfb8]/20 flex items-center justify-center">
+              <TrendingUp size={15} className="text-[#0abfb8]" />
             </div>
-            <span className="text-sm font-semibold text-gray-700">Total Income</span>
+            <span className="text-sm font-semibold text-white/70">Total Income</span>
           </div>
           <div className="flex items-end gap-2">
-            <span className="text-[22px] font-bold text-gray-800 leading-none">
+            <span className="text-[22px] font-bold text-white leading-none">
               {monthlyIncome.toLocaleString()} SAR
             </span>
-            <span className="text-sm font-semibold text-green-500 pb-0.5">+15.4%</span>
+            <span className="text-sm font-semibold text-green-400 pb-0.5">+15.4%</span>
           </div>
         </div>
 
         {/* Savings Rate */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center">
-              <span className="text-[#2a9d8f] font-bold text-[10px]">SAR</span>
+            <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 border border-[#0abfb8]/20 flex items-center justify-center">
+              <span className="text-[#0abfb8] font-bold text-[10px]">SAR</span>
             </div>
-            <span className="text-sm font-semibold text-gray-700">Savings Rate</span>
+            <span className="text-sm font-semibold text-white/70">Savings Rate</span>
           </div>
           <div className="flex items-end gap-2">
-            <span className="text-[22px] font-bold text-gray-800 leading-none">
+            <span className="text-[22px] font-bold text-white leading-none">
               {Math.abs(monthlySavings).toLocaleString()} SAR
             </span>
-            <span className={`text-sm font-semibold pb-0.5 ${monthlySavings >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+            <span className={`text-sm font-semibold pb-0.5 ${monthlySavings >= 0 ? 'text-green-400' : 'text-red-400'}`}>
               {monthlySavings >= 0 ? '+' : '-'}8.7%
             </span>
           </div>
         </div>
 
         {/* Financial Health */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-gray-50 border border-gray-100 flex items-center justify-center text-sm">
+            <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 border border-[#0abfb8]/20 flex items-center justify-center text-sm">
               🏅
             </div>
-            <span className="text-sm font-semibold text-gray-700">Financial Health</span>
+            <span className="text-sm font-semibold text-white/70">Financial Health</span>
           </div>
           <div className="flex items-end gap-2">
-            <span className="text-[22px] font-bold text-gray-800 leading-none">{healthScore}/100</span>
-            <span className="text-sm font-semibold text-[#2a9d8f] pb-0.5">
+            <span className="text-[22px] font-bold text-white leading-none">{healthScore}/100</span>
+            <span className="text-sm font-semibold text-[#0abfb8] pb-0.5">
               {healthScore >= 80 ? 'Excellent' : healthScore >= 60 ? 'Good' : healthScore >= 40 ? 'Fair' : 'Poor'}
             </span>
           </div>
@@ -193,21 +193,21 @@ export default function Overview({
       <div className="grid grid-cols-3 gap-5">
 
         {/* Chart card */}
-        <div className="col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h2 className="font-semibold text-gray-800 text-sm mb-0.5">Financial Forecasts</h2>
-          <p className="text-xs text-gray-400 mb-3">Project financial performance based on your current profile</p>
+        <div className="col-span-2 bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
+          <h2 className="font-semibold text-white text-sm mb-0.5">Financial Forecasts</h2>
+          <p className="text-xs text-white/40 mb-3">Project financial performance based on your current profile</p>
 
-          <div className="flex items-center gap-4 mb-3 text-[11px] text-gray-500">
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />Income forecasts</span>
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-500" />Expenses forecasts</span>
+          <div className="flex items-center gap-4 mb-3 text-[11px] text-white/50">
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-400" />Income forecasts</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-400" />Expenses forecasts</span>
             <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-400" />Saving forecasts</span>
           </div>
 
           <ResponsiveContainer width="100%" height={170}>
             <LineChart data={forecastData} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-              <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false}
+              <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+              <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#ffffff50' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: '#ffffff50' }} axisLine={false} tickLine={false}
                 tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}
                 width={32} />
               <Tooltip content={<ChartTooltip />} />
@@ -217,14 +217,14 @@ export default function Overview({
             </LineChart>
           </ResponsiveContainer>
 
-          {/* AI Insight banner — inside chart card */}
-          <div className="mt-4 bg-[#1a4a56] text-white rounded-xl px-4 py-3 flex items-start gap-3">
+          {/* AI Insight banner */}
+          <div className="mt-4 bg-[#0abfb8]/10 border border-[#0abfb8]/20 text-white rounded-xl px-4 py-3 flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-semibold text-teal-300 mb-0.5">AI insight</p>
-              <p className="text-xs leading-relaxed">{aiInsight}</p>
+              <p className="text-[11px] font-semibold text-[#0abfb8] mb-0.5">AI insight</p>
+              <p className="text-xs text-white/70 leading-relaxed">{aiInsight}</p>
             </div>
-            <div className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <Sparkles size={13} className="text-teal-300" />
+            <div className="w-7 h-7 rounded-full bg-[#0abfb8]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <Sparkles size={13} className="text-[#0abfb8]" />
             </div>
           </div>
         </div>
@@ -233,19 +233,19 @@ export default function Overview({
         <div className="space-y-3">
 
           {/* Financial Score */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col items-center">
-            <p className="text-xs font-semibold text-gray-600 mb-1 self-start">Financial Score</p>
+          <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4 flex flex-col items-center">
+            <p className="text-xs font-semibold text-white/60 mb-1 self-start">Financial Score</p>
             <ScoreGauge score={healthScore} />
           </div>
 
           {/* Risk Level */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <p className="text-xs font-semibold text-gray-600 mb-2">Risk Level</p>
+          <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4">
+            <p className="text-xs font-semibold text-white/60 mb-2">Risk Level</p>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold ${riskBg}`}>
               <AlertCircle size={13} />
               {riskLevel}
             </div>
-            <p className="text-[10px] text-gray-400 mt-1.5">
+            <p className="text-[10px] text-white/40 mt-1.5">
               {riskLevel === 'Low' ? 'You are in a safe zone'
                 : riskLevel === 'Medium' ? 'Moderate risk exposure'
                 : 'High risk — take action'}
@@ -253,20 +253,20 @@ export default function Overview({
           </div>
 
           {/* Expected Saving */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <p className="text-xs font-semibold text-gray-600 mb-1">Expected Saving</p>
-            <p className="text-[18px] font-bold text-gray-800 leading-tight">
+          <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4">
+            <p className="text-xs font-semibold text-white/60 mb-1">Expected Saving</p>
+            <p className="text-[18px] font-bold text-white leading-tight">
               {expectedSaving12m.toLocaleString()} SAR
             </p>
-            <p className="text-[10px] text-gray-400 mt-0.5">In next 12 months</p>
+            <p className="text-[10px] text-white/40 mt-0.5">In next 12 months</p>
           </div>
 
           {/* Debt Ratio */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <p className="text-xs font-semibold text-gray-600 mb-1">Debt Ratio</p>
-            <p className="text-2xl font-bold text-gray-800 leading-tight">{debtRatio}%</p>
+          <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4">
+            <p className="text-xs font-semibold text-white/60 mb-1">Debt Ratio</p>
+            <p className="text-2xl font-bold text-white leading-tight">{debtRatio}%</p>
             <p className={`text-[10px] font-semibold mt-0.5 ${
-              debtRatio < 30 ? 'text-green-500' : debtRatio < 50 ? 'text-yellow-500' : 'text-red-500'
+              debtRatio < 30 ? 'text-green-400' : debtRatio < 50 ? 'text-yellow-400' : 'text-red-400'
             }`}>
               {debtRatio < 30 ? 'Good' : debtRatio < 50 ? 'Moderate' : 'High'}
             </p>
@@ -278,19 +278,19 @@ export default function Overview({
       <div className="grid grid-cols-2 gap-5">
 
         {/* Spending Trend */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+        <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-gray-800 text-sm">Spending Trend</h2>
-            <div className="flex items-center gap-3 text-[11px] text-gray-500">
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500" />Income</span>
+            <h2 className="font-semibold text-white text-sm">Spending Trend</h2>
+            <div className="flex items-center gap-3 text-[11px] text-white/50">
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-400" />Income</span>
               <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-400" />Expenses</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={155}>
             <LineChart data={forecastData} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-              <XAxis dataKey="month" tick={{ fontSize: 9, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 9, fill: '#9ca3af' }} axisLine={false} tickLine={false}
+              <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
+              <XAxis dataKey="month" tick={{ fontSize: 9, fill: '#ffffff50' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 9, fill: '#ffffff50' }} axisLine={false} tickLine={false}
                 tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}
                 width={28} />
               <Tooltip content={<ChartTooltip />} />
@@ -301,8 +301,8 @@ export default function Overview({
         </div>
 
         {/* Spending Categories */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h2 className="font-semibold text-gray-800 text-sm mb-3">Spending Categories</h2>
+        <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
+          <h2 className="font-semibold text-white text-sm mb-3">Spending Categories</h2>
           {totalSpending > 0 ? (
             <div className="flex items-center gap-4">
               {/* Donut */}
@@ -314,7 +314,7 @@ export default function Overview({
                   </Pie>
                 </PieChart>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-base font-bold text-gray-700 leading-none">
+                  <span className="text-base font-bold text-white leading-none">
                     {(totalSpending / 1000).toFixed(0)}k
                   </span>
                 </div>
@@ -323,11 +323,11 @@ export default function Overview({
               <div className="space-y-2 flex-1">
                 {spendingCategories.slice(0, 4).map((c, i) => (
                   <div key={i} className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-gray-600">
+                    <span className="flex items-center gap-1.5 text-white/60">
                       <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: c.color }} />
                       {c.name}
                     </span>
-                    <span className="font-semibold text-gray-700">
+                    <span className="font-semibold text-white">
                       {c.value >= 1000 ? `${(c.value / 1000).toFixed(1)}k` : c.value}
                     </span>
                   </div>
@@ -336,11 +336,11 @@ export default function Overview({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-32 text-center">
-              <p className="text-gray-400 text-sm">No expense data yet</p>
-              <p className="text-gray-300 text-xs mt-1">Add expenses to see breakdown</p>
+              <p className="text-white/40 text-sm">No expense data yet</p>
+              <p className="text-white/25 text-xs mt-1">Add expenses to see breakdown</p>
               <button
                 onClick={() => setActiveModal?.('expense')}
-                className="mt-3 px-4 py-1.5 bg-teal-50 text-teal-600 border border-teal-200 rounded-lg text-xs font-medium hover:bg-teal-100 transition"
+                className="mt-3 px-4 py-1.5 bg-[#0abfb8]/15 text-[#0abfb8] border border-[#0abfb8]/30 rounded-lg text-xs font-medium hover:bg-[#0abfb8]/25 transition"
               >
                 + Add Expense
               </button>
@@ -350,13 +350,13 @@ export default function Overview({
       </div>
 
       {/* ── Smart Expense Tracker ────────────────────────────────────────────── */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h2 className="text-sm font-semibold text-gray-800">Smart Expense Tracker</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Describe an expense — AI will categorize it automatically</p>
+            <h2 className="text-sm font-semibold text-white">Smart Expense Tracker</h2>
+            <p className="text-xs text-white/40 mt-0.5">Describe an expense — AI will categorize it automatically</p>
           </div>
-          <BrainCircuit size={16} className="text-[#2a9d8f]" />
+          <BrainCircuit size={16} className="text-[#0abfb8]" />
         </div>
         <form onSubmit={handleAddExpense} className="flex gap-3">
           <input
@@ -364,22 +364,22 @@ export default function Overview({
             value={expenseText}
             onChange={e => setExpenseText(e.target.value)}
             placeholder="e.g. Paid 250 SAR for restaurant dinner"
-            className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-700 placeholder-gray-300 focus:outline-none focus:border-[#2a9d8f] bg-gray-50 transition"
+            className="flex-1 px-4 py-2.5 border border-white/10 rounded-xl text-sm text-white placeholder-white/25 focus:outline-none focus:border-[#0abfb8]/50 bg-white/5 transition"
           />
           <button
             type="submit"
             disabled={expenseLoading}
-            className="px-4 py-2.5 bg-[#1a4a56] text-white text-sm font-medium rounded-xl hover:bg-[#153d47] transition disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
+            className="px-4 py-2.5 bg-[#0abfb8] text-[#07111d] text-sm font-semibold rounded-xl hover:bg-[#08aaa4] transition disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
           >
             {expenseLoading
-              ? <><span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Analyzing...</>
+              ? <><span className="w-3.5 h-3.5 border-2 border-[#07111d]/30 border-t-[#07111d] rounded-full animate-spin" /> Analyzing...</>
               : 'Analyze & Add'}
           </button>
         </form>
         {expenseResult && (
-          <div className="mt-3 flex items-center gap-2.5 text-xs bg-teal-50 border border-teal-100 rounded-xl px-4 py-2.5">
-            <CheckCircle2 size={13} className="text-teal-500 flex-shrink-0" />
-            <span className="text-teal-700">
+          <div className="mt-3 flex items-center gap-2.5 text-xs bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-xl px-4 py-2.5">
+            <CheckCircle2 size={13} className="text-[#0abfb8] flex-shrink-0" />
+            <span className="text-[#0abfb8]">
               Categorized as <strong>{expenseResult.category}</strong> ({Math.round(Number(expenseResult.confidence) * 100)}% confidence)
             </span>
           </div>

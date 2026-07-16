@@ -11,26 +11,38 @@ const SECTION_ICONS = {
   'Financial Goals':      Target,
 };
 
-const CITIES = ['Riyadh', 'Jeddah', 'Dammam', 'Mecca', 'Medina', 'Khobar', 'Tabuk', 'Abha', 'Hail', 'Najran', 'Other'];
-const EDUCATIONS = ["High School", "Diploma", "Bachelor's", "Master's", "PhD", "Other"];
+const CITIES      = ['Riyadh', 'Jeddah', 'Dammam', 'Mecca', 'Medina', 'Khobar', 'Tabuk', 'Abha', 'Hail', 'Najran', 'Other'];
+const EDUCATIONS  = ["High School", "Diploma", "Bachelor's", "Master's", "PhD", "Other"];
+
+// ── Helper: calculate age from date string ─────────────────────────────────────
+function calcAge(dob) {
+  if (!dob) return null;
+  const birth = new Date(dob);
+  if (isNaN(birth)) return null;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const m = now.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
+  return age;
+}
 
 function Section({ title, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const Icon = SECTION_ICONS[title] || DollarSign;
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 overflow-hidden">
       <button onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-6 py-4 hover:bg-gray-50/50 transition cursor-pointer">
+        className="w-full flex items-center justify-between px-6 py-4 hover:bg-white/5 transition cursor-pointer">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-teal-50 rounded-xl flex items-center justify-center">
-            <Icon className="w-4 h-4 text-[#2a9d8f]" />
+          <div className="w-8 h-8 bg-[#0abfb8]/15 rounded-xl flex items-center justify-center">
+            <Icon className="w-4 h-4 text-[#0abfb8]" />
           </div>
-          <span className="font-semibold text-gray-800 text-sm">{title}</span>
+          <span className="font-semibold text-white text-sm">{title}</span>
         </div>
-        {open ? <ChevronUp className="w-4 h-4 text-gray-400" /> : <ChevronDown className="w-4 h-4 text-gray-400" />}
+        {open ? <ChevronUp className="w-4 h-4 text-white/30" /> : <ChevronDown className="w-4 h-4 text-white/30" />}
       </button>
       {open && (
-        <div className="px-6 pb-5 border-t border-gray-50">
+        <div className="px-6 pb-5 border-t border-white/8">
           <div className="pt-4 space-y-3">{children}</div>
         </div>
       )}
@@ -40,12 +52,12 @@ function Section({ title, children, defaultOpen = false }) {
 
 function Field({ label, value, unit = 'SAR', suffix = '' }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-      <span className="text-xs text-gray-400 font-medium">{label}</span>
-      <span className="text-sm font-semibold text-gray-700">
-        {unit && <span className="text-gray-400 font-normal mr-1">{unit}</span>}
+    <div className="flex items-center justify-between py-2 border-b border-white/8 last:border-0">
+      <span className="text-xs text-white/40 font-medium">{label}</span>
+      <span className="text-sm font-semibold text-white">
+        {unit && <span className="text-white/35 font-normal mr-1">{unit}</span>}
         {typeof value === 'number' ? value.toLocaleString() : value}
-        {suffix && <span className="text-gray-400 font-normal ml-1">{suffix}</span>}
+        {suffix && <span className="text-white/35 font-normal ml-1">{suffix}</span>}
       </span>
     </div>
   );
@@ -64,29 +76,29 @@ function EditableField({ label, value, unit = 'SAR', onSave }) {
   };
 
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-      <span className="text-xs text-gray-400 font-medium">{label}</span>
+    <div className="flex items-center justify-between py-2 border-b border-white/8 last:border-0">
+      <span className="text-xs text-white/40 font-medium">{label}</span>
       {editing ? (
         <div className="flex items-center gap-2">
           <input type="number" value={draft} onChange={e => setDraft(e.target.value)}
-            className="w-32 text-right text-sm border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#2a9d8f]" autoFocus />
+            className="w-32 text-right text-sm border border-white/20 rounded-lg px-2 py-1 bg-white/10 text-white focus:outline-none focus:border-[#0abfb8]/60" autoFocus />
           <button onClick={handleSave} disabled={saving}
-            className="w-6 h-6 flex items-center justify-center text-green-500 hover:bg-green-50 rounded transition cursor-pointer">
+            className="w-6 h-6 flex items-center justify-center text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
             <Check className="w-3.5 h-3.5" />
           </button>
           <button onClick={() => { setEditing(false); setDraft(value?.toString() || ''); }}
-            className="w-6 h-6 flex items-center justify-center text-gray-400 hover:bg-gray-50 rounded transition cursor-pointer">
+            className="w-6 h-6 flex items-center justify-center text-white/30 hover:bg-white/10 rounded transition cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-gray-700">
-            {unit && <span className="text-gray-400 font-normal mr-1">{unit}</span>}
+          <span className="text-sm font-semibold text-white">
+            {unit && <span className="text-white/35 font-normal mr-1">{unit}</span>}
             {typeof value === 'number' ? value.toLocaleString() : value}
           </span>
           <button onClick={() => { setEditing(true); setDraft(value?.toString() || ''); }}
-            className="w-6 h-6 flex items-center justify-center text-gray-300 hover:text-[#2a9d8f] hover:bg-teal-50 rounded transition cursor-pointer">
+            className="w-6 h-6 flex items-center justify-center text-white/20 hover:text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
             <Edit3 className="w-3 h-3" />
           </button>
         </div>
@@ -95,7 +107,7 @@ function EditableField({ label, value, unit = 'SAR', onSave }) {
   );
 }
 
-// Editable select field (for dropdowns like City, Education)
+// Editable select field
 function EditableSelectField({ label, value, options, unit = '', onSave }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft]     = useState(value || '');
@@ -108,31 +120,31 @@ function EditableSelectField({ label, value, options, unit = '', onSave }) {
   };
 
   return (
-    <div className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
-      <span className="text-xs text-gray-400 font-medium">{label}</span>
+    <div className="flex items-center justify-between py-2 border-b border-white/8 last:border-0">
+      <span className="text-xs text-white/40 font-medium">{label}</span>
       {editing ? (
         <div className="flex items-center gap-2">
           <select value={draft} onChange={e => setDraft(e.target.value)}
-            className="text-sm border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:border-[#2a9d8f] bg-white cursor-pointer">
-            {options.map(o => <option key={o}>{o}</option>)}
+            className="text-sm border border-white/20 rounded-lg px-2 py-1 bg-[#0d1e2e] text-white focus:outline-none focus:border-[#0abfb8]/60 cursor-pointer">
+            {options.map(o => <option key={o} value={o}>{o}</option>)}
           </select>
           <button onClick={handleSave} disabled={saving}
-            className="w-6 h-6 flex items-center justify-center text-green-500 hover:bg-green-50 rounded transition cursor-pointer">
+            className="w-6 h-6 flex items-center justify-center text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
             <Check className="w-3.5 h-3.5" />
           </button>
           <button onClick={() => { setEditing(false); setDraft(value || ''); }}
-            className="w-6 h-6 flex items-center justify-center text-gray-400 hover:bg-gray-50 rounded transition cursor-pointer">
+            className="w-6 h-6 flex items-center justify-center text-white/30 hover:bg-white/10 rounded transition cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-gray-700">
-            {unit && <span className="text-gray-400 font-normal mr-1">{unit}</span>}
-            {value || '—'}
+          <span className="text-sm font-semibold text-white">
+            {unit && <span className="text-white/35 font-normal mr-1">{unit}</span>}
+            {value}
           </span>
-          <button onClick={() => { setEditing(true); setDraft(value || options[0]); }}
-            className="w-6 h-6 flex items-center justify-center text-gray-300 hover:text-[#2a9d8f] hover:bg-teal-50 rounded transition cursor-pointer">
+          <button onClick={() => { setEditing(true); setDraft(value || ''); }}
+            className="w-6 h-6 flex items-center justify-center text-white/20 hover:text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
             <Edit3 className="w-3 h-3" />
           </button>
         </div>
@@ -141,19 +153,72 @@ function EditableSelectField({ label, value, options, unit = '', onSave }) {
   );
 }
 
-// User-scoped housing cost key
-const housingKey = () => {
+// Editable date-of-birth field — auto-calculates and shows age
+function EditableDOBField({ dob, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft]     = useState(dob || '');
+  const [saving, setSaving]   = useState(false);
+
+  const age = calcAge(dob);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try { await onSave(draft); setEditing(false); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <div className="flex items-center justify-between py-2 border-b border-white/8 last:border-0">
+      <span className="text-xs text-white/40 font-medium">Date of Birth</span>
+      {editing ? (
+        <div className="flex items-center gap-2">
+          <input type="date" value={draft} onChange={e => setDraft(e.target.value)}
+            max={new Date().toISOString().split('T')[0]}
+            className="text-sm border border-white/20 rounded-lg px-2 py-1 bg-[#0d1e2e] text-white focus:outline-none focus:border-[#0abfb8]/60 [color-scheme:dark]" autoFocus />
+          <button onClick={handleSave} disabled={saving}
+            className="w-6 h-6 flex items-center justify-center text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
+            <Check className="w-3.5 h-3.5" />
+          </button>
+          <button onClick={() => { setEditing(false); setDraft(dob || ''); }}
+            className="w-6 h-6 flex items-center justify-center text-white/30 hover:bg-white/10 rounded transition cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-semibold text-white">
+            {dob
+              ? <>{dob} <span className="text-[#0abfb8] font-normal">({age} yrs)</span></>
+              : <span className="text-white/30 font-normal">Not set</span>}
+          </span>
+          <button onClick={() => { setEditing(true); setDraft(dob || ''); }}
+            className="w-6 h-6 flex items-center justify-center text-white/20 hover:text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
+            <Edit3 className="w-3 h-3" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// User-scoped keys
+const storageKey = (suffix) => {
   const uid = localStorage.getItem('roya_user_id');
-  return uid ? `roya_housing_cost_${uid}` : 'roya_housing_cost_guest';
+  return uid ? `roya_${suffix}_${uid}` : `roya_${suffix}_guest`;
 };
 
 export default function FinancialInfo({ userProfile, cashflow, liabilities, transactions }) {
-  const [profile, setProfile] = useState(userProfile);
-  const [toast, setToast]     = useState('');
+  const [profile, setProfile]       = useState(userProfile);
+  const [toast, setToast]           = useState('');
 
-  // Housing cost: stored in localStorage (no dedicated backend field)
+  // Date of birth — stored in localStorage; age computed from it
+  const [dob, setDob] = useState(() => {
+    try { return localStorage.getItem(storageKey('dob')) || ''; } catch { return ''; }
+  });
+
+  // Housing cost — stored in localStorage
   const [housingCost, setHousingCost] = useState(() => {
-    try { return parseFloat(localStorage.getItem(housingKey()) || '0') || 0; }
+    try { return parseFloat(localStorage.getItem(storageKey('housing_cost')) || '0') || 0; }
     catch { return 0; }
   });
 
@@ -165,14 +230,17 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
   const totalDebt       = Number(profile.debt)   || 0;
   const savings         = Number(profile.savings) || 0;
 
+  // Age is always derived from DOB (auto-updates each year)
+  const computedAge = calcAge(dob) ?? (Number(profile.age) || 30);
+
   const buildPayload = (overrides = {}) => ({
     name:                profile.name,
-    age:                 Number(overrides.age  ?? profile.age)       || 30,
-    annualIncome:        Number(overrides.income ?? annualIncome)     || 0,
-    totalDebt:           Number(overrides.debt  ?? totalDebt)         || 0,
+    age:                 overrides.age ?? computedAge,
+    annualIncome:        Number(overrides.income ?? annualIncome)                     || 0,
+    totalDebt:           Number(overrides.debt  ?? totalDebt)                          || 0,
     educationLevel:      overrides.education ?? profile.education ?? "Bachelor's",
     location:            overrides.city      ?? profile.city      ?? 'Riyadh',
-    currentSavings:      Number(overrides.savings ?? savings)         || 0,
+    currentSavings:      Number(overrides.savings ?? savings)                           || 0,
     monthlyDebtPayments: Number(overrides.monthlyDebtPayments ?? liabilities.monthlyPayment) || 0,
     creditScore:         Number(profile.creditScore) || 650,
     existingUserId:      parseInt(localStorage.getItem('roya_user_id') || '0', 10) || undefined,
@@ -190,8 +258,20 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
     }
   };
 
+  const handleDOBSave = async (newDob) => {
+    localStorage.setItem(storageKey('dob'), newDob);
+    setDob(newDob);
+    const newAge = calcAge(newDob);
+    if (newAge !== null) {
+      // Sync calculated age to backend
+      await handleUpdate('age', newAge);
+    } else {
+      showToast('Date of birth saved!');
+    }
+  };
+
   const handleHousingCostSave = async (val) => {
-    localStorage.setItem(housingKey(), val.toString());
+    localStorage.setItem(storageKey('housing_cost'), val.toString());
     setHousingCost(val);
     showToast('Housing cost saved!');
   };
@@ -205,19 +285,20 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
   }, [transactions]);
 
   const topExpenses = Object.entries(expenseByCategory).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const totalMonthlyCommitments = (liabilities.monthlyPayment || 0) + housingCost;
 
   return (
-    <div className="flex-1 bg-[#f6f8fa] p-8">
+    <div className="flex-1 bg-[#07111d] p-8">
       {toast && (
-        <div className="fixed top-6 right-6 z-50 bg-[#1a4a56] text-white text-sm px-5 py-3 rounded-xl shadow-lg">
+        <div className="fixed top-6 right-6 z-50 bg-[#0abfb8] text-[#07111d] font-semibold text-sm px-5 py-3 rounded-xl shadow-lg">
           {toast}
         </div>
       )}
 
       <div className="max-w-3xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-800">Financial Information</h1>
-          <p className="text-gray-400 text-sm mt-1">Your stored financial profile — tap the edit icon on any field to update</p>
+          <h1 className="text-2xl font-bold text-white">Financial Information</h1>
+          <p className="text-white/40 text-sm mt-1">Your stored financial profile — tap the edit icon on any field to update</p>
         </div>
 
         <div className="space-y-3">
@@ -225,10 +306,10 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
           <Section title="Monthly Income" defaultOpen>
             <EditableField label="Annual Income" value={annualIncome}
               onSave={v => handleUpdate('income', v)} />
-            <Field label="Monthly Gross Income"       value={Math.round(monthlyIncome)} />
+            <Field label="Monthly Gross Income"         value={Math.round(monthlyIncome)} />
             <Field label="Monthly Net (after expenses)" value={Math.round(cashflow.net || 0)} />
-            <EditableField label="Age"     value={Number(profile.age) || 30} unit=""
-              onSave={v => handleUpdate('age', Math.round(v))} />
+            <EditableDOBField dob={dob} onSave={handleDOBSave} />
+            <Field label="Age (calculated)" value={computedAge} unit="" suffix=" yrs" />
             <EditableSelectField label="Education Level" value={profile.education || "Bachelor's"}
               options={EDUCATIONS} unit=""
               onSave={v => handleUpdate('education', v)} />
@@ -244,7 +325,7 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
               onSave={handleHousingCostSave} />
             <Field label="Housing as % of Income"
               value={monthlyIncome > 0
-                ? ((( housingCost || monthlyIncome * 0.25) / monthlyIncome) * 100).toFixed(1)
+                ? (((housingCost || monthlyIncome * 0.25) / monthlyIncome) * 100).toFixed(1)
                 : '0.0'}
               unit="" suffix="%" />
           </Section>
@@ -253,7 +334,8 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
           <Section title="Loans & Debts">
             <EditableField label="Total Outstanding Debt" value={totalDebt}
               onSave={v => handleUpdate('debt', v)} />
-            <EditableField label="Monthly Debt Payments"  value={liabilities.monthlyPayment}
+            <EditableField label="Monthly Debt Payments"
+              value={Math.round(liabilities.monthlyPayment || 0)}
               onSave={v => handleUpdate('monthlyDebtPayments', v)} />
             <Field label="Debt-to-Income Ratio"
               value={monthlyIncome > 0 ? ((liabilities.monthlyPayment / monthlyIncome) * 100).toFixed(1) : '0.0'}
@@ -262,36 +344,30 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
 
           {/* Monthly Commitments */}
           <Section title="Monthly Commitments">
-            <Field label="Debt Repayments"             value={liabilities.monthlyPayment} />
-            <Field label="Housing"                     value={housingCost || Math.round(monthlyIncome * 0.25)} />
-            <Field label="Total Fixed Commitments"
-              value={(liabilities.monthlyPayment || 0) + (housingCost || Math.round(monthlyIncome * 0.25))} />
-            <Field label="Remaining After Commitments"
-              value={Math.round(monthlyIncome - (liabilities.monthlyPayment || 0) - (housingCost || monthlyIncome * 0.25))} />
+            <Field label="Monthly Debt Payments"       value={Math.round(liabilities.monthlyPayment || 0)} />
+            <Field label="Monthly Housing Cost"         value={housingCost || Math.round(monthlyIncome * 0.25)} />
+            <Field label="Total Monthly Commitments"    value={Math.round(totalMonthlyCommitments)} />
+            <Field label="Commitments as % of Income"
+              value={monthlyIncome > 0 ? ((totalMonthlyCommitments / monthlyIncome) * 100).toFixed(1) : '0.0'}
+              unit="" suffix="%" />
           </Section>
 
           {/* Monthly Expenses */}
           <Section title="Monthly Expenses">
-            {topExpenses.length > 0 ? (
-              topExpenses.map(([cat, amt]) => (
-                <Field key={cat} label={cat} value={Math.round(amt)} />
-              ))
-            ) : (
-              <p className="text-xs text-gray-400 py-2">No expense data yet. Use the Smart Expense Tracker on the Overview page.</p>
+            {topExpenses.length > 0 ? topExpenses.map(([cat, amt]) => (
+              <Field key={cat} label={cat} value={Math.round(amt)} />
+            )) : (
+              <p className="text-xs text-white/30 py-2">No expense data yet. Use the Smart Expense Tracker on the Overview page.</p>
             )}
-            <div className="pt-2 border-t border-gray-100 mt-2">
-              <Field label="Total Monthly Expenses" value={Math.round(monthlyExpenses)} />
-            </div>
+            {monthlyExpenses > 0 && <Field label="Total Monthly Expenses" value={Math.round(monthlyExpenses)} />}
           </Section>
 
           {/* Financial Goals */}
           <Section title="Financial Goals">
-            <EditableField label="Current Savings" value={savings}
+            <EditableField label="Current Savings"    value={savings}
               onSave={v => handleUpdate('savings', v)} />
-            <Field label="3-Month Emergency Target"    value={Math.round(monthlyIncome * 3)} />
-            <Field label="Progress to Emergency Fund"
-              value={monthlyIncome * 3 > 0 ? Math.min(100, Math.round((savings / (monthlyIncome * 3)) * 100)) : 0}
-              unit="" suffix="%" />
+            <Field label="6-month savings goal"       value={Math.round(Math.max(0, cashflow.net || 0) * 6)} />
+            <Field label="Emergency fund target (3mo)" value={Math.round(monthlyIncome * 3)} />
           </Section>
         </div>
       </div>
