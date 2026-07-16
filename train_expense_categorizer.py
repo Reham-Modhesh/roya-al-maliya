@@ -212,6 +212,139 @@ MANUAL_EXAMPLES = {
         "uncategorized transaction",
         "misc purchase",
     ],
+
+    # ── Arabic examples ──────────────────────────────────────────
+}
+
+MANUAL_EXAMPLES_AR = {
+
+    "Food & Dining": [
+        "دفعت للطعام",
+        "طعام",
+        "مطعم",
+        "وجبة",
+        "غداء",
+        "عشاء",
+        "فطور",
+        "قهوة",
+        "مقهى",
+        "بقالة",
+        "سوبرماركت",
+        "توصيل طعام",
+        "اكل",
+        "مطاعم",
+        "طلبت اكل",
+        "دفعت عشاء",
+        "دفعت غداء",
+        "دفعت قهوة",
+        "مطعم البيك",
+        "كنتاكي",
+        "ماكدونالدز",
+    ],
+
+    "Rent & Housing": [
+        "إيجار",
+        "ايجار",
+        "دفعت الايجار",
+        "ايجار شقة",
+        "ايجار منزل",
+        "سكن",
+        "فيلا ايجار",
+    ],
+
+    "Travel & Transport": [
+        "أوبر",
+        "اوبر",
+        "تاكسي",
+        "كريم",
+        "رحلة",
+        "وقود",
+        "بنزين",
+        "محطة وقود",
+        "تذكرة طيران",
+        "تذكرة سفر",
+        "مواصلات",
+        "باص",
+        "مترو",
+        "دفعت بنزين",
+    ],
+
+    "Utilities": [
+        "فاتورة كهرباء",
+        "فاتورة ماء",
+        "فاتورة إنترنت",
+        "فاتورة",
+        "كهرباء",
+        "ماء",
+        "إنترنت",
+        "اتصالات",
+        "stc",
+        "موبايلي",
+        "زين",
+        "دفعت فاتورة",
+        "فاتورة الكهرباء",
+        "فاتورة الانترنت",
+    ],
+
+    "Shopping": [
+        "تسوق",
+        "ملابس",
+        "شراء ملابس",
+        "إلكترونيات",
+        "جوال",
+        "لابتوب",
+        "أمازون",
+        "شراء",
+        "مول",
+        "بوتيك",
+        "دفعت تسوق",
+    ],
+
+    "Health & Fitness": [
+        "دكتور",
+        "طبيب",
+        "مستشفى",
+        "عيادة",
+        "صيدلية",
+        "دواء",
+        "نادي رياضي",
+        "جيم",
+        "تأمين صحي",
+        "مراجعة طبية",
+        "دفعت دكتور",
+    ],
+
+    "Entertainment": [
+        "سينما",
+        "نتفليكس",
+        "سبوتيفاي",
+        "ترفيه",
+        "تذكرة",
+        "ألعاب",
+        "حفلة",
+        "دفعت سينما",
+    ],
+
+    "Investment": [
+        "استثمار",
+        "أسهم",
+        "محفظة",
+        "صندوق استثماري",
+        "دفعت استثمار",
+    ],
+
+    "Salary": [
+        "راتب",
+        "استلمت راتب",
+        "مرتب",
+        "رواتب",
+    ],
+
+    "Other": [
+        "مصاريف أخرى",
+        "دفعة متنوعة",
+        "مدفوعات أخرى",
+    ],
 }
 
 
@@ -226,7 +359,8 @@ def clean_text(text):
     text = str(text).lower().strip()
 
     text = re.sub(r"http\S+|www\S+", " ", text)
-    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    # Keep ASCII letters/digits, Arabic Unicode block (U+0600–U+06FF), and whitespace
+    text = re.sub(r"[^a-z0-9\u0600-\u06ff\s]", " ", text)
     text = re.sub(r"\d+", " number ", text)
     text = re.sub(r"\s+", " ", text)
 
@@ -422,18 +556,19 @@ def add_manual_training_examples(df):
 
     repeat_count = 12
 
-    for category, descriptions in MANUAL_EXAMPLES.items():
+    for source in (MANUAL_EXAMPLES, MANUAL_EXAMPLES_AR):
+        for category, descriptions in source.items():
 
-        for description in descriptions:
+            for description in descriptions:
 
-            cleaned = clean_text(description)
+                cleaned = clean_text(description)
 
-            for _ in range(repeat_count):
+                for _ in range(repeat_count):
 
-                rows.append({
-                    "Transaction Description": cleaned,
-                    "Category": category,
-                })
+                    rows.append({
+                        "Transaction Description": cleaned,
+                        "Category": category,
+                    })
 
     manual_df = pd.DataFrame(rows)
 

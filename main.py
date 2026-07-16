@@ -1499,6 +1499,17 @@ async def compare_loan_scenarios(
 # EXPENSE CATEGORIZATION
 # ==============================================================
 
+def _clean_expense_text(text: str) -> str:
+    """Mirror of train_expense_categorizer.clean_text — must stay in sync."""
+    import re as _re
+    text = str(text).lower().strip()
+    text = _re.sub(r"http\S+|www\S+", " ", text)
+    text = _re.sub(r"[^a-z0-9\u0600-\u06ff\s]", " ", text)
+    text = _re.sub(r"\d+", " number ", text)
+    text = _re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
 def process_expense_categorization(
     request: ExpenseCategorizationRequest,
 ):
@@ -1510,15 +1521,17 @@ def process_expense_categorization(
             detail="Expense categorization model is not loaded.",
         )
 
+    cleaned = _clean_expense_text(request.description)
+
     prediction = expense_model.predict(
-        [request.description]
+        [cleaned]
     )[0]
 
     confidence = None
 
     if hasattr(expense_model, "predict_proba"):
         probabilities = expense_model.predict_proba(
-            [request.description]
+            [cleaned]
         )[0]
 
         confidence = float(max(probabilities))
