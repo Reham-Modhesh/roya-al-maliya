@@ -70,7 +70,6 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [currentView, setCurrentView] = useState('landing');
   const [onboardLoading, setOnboardLoading] = useState(false);
-  const [backendOnline, setBackendOnline] = useState(null);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [userRole, setUserRole] = useState(() => localStorage.getItem('roya_user_role') || 'user');
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem('roya_user_email') || '');
@@ -317,10 +316,8 @@ useEffect(() => {
     const checkServer = async () => {
       try {
         await apiService.checkStatus();
-        setBackendOnline(true);
         setIsLiveMode(true); // Default to live mode if server is active!
       } catch (err) {
-        setBackendOnline(false);
         setIsLiveMode(false); // Default to mock mode if server is offline
       }
     };
@@ -1644,12 +1641,6 @@ if (currentView === "landing") {
               )}
             </button>
           </form>
-        </div>
-
-        {/* Small server connection flag at bottom */}
-        <div className="mt-6 flex items-center gap-2 text-xs text-brand-gray bg-white/5 px-3 py-1 rounded-full border border-white/5">
-          <span className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-brand-green animate-pulse' : 'bg-brand-cyan'}`} />
-          {backendOnline ? t('ob_backend_on') : t('ob_backend_off')}
         </div>
 
       </div>
