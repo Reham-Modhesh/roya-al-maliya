@@ -1926,9 +1926,14 @@ if (currentView === "landing") {
           <SimulationHistory
             simHistory={simulationHistory}
             onShowResult={(item) => {
-              setHomePurchaseResult(item.result);
-              setHomePurchaseFormData(item.formData);
-              setActiveTab('SimResults');
+              if (item.type === 'Investment') {
+                setInvestmentResult(item.result?.result ?? item.result);
+                setActiveTab('Invest');
+              } else {
+                setHomePurchaseResult(item.result);
+                setHomePurchaseFormData(item.formData);
+                setActiveTab('SimResults');
+              }
             }}
           />
         )}
