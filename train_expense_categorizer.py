@@ -296,6 +296,8 @@ def load_and_standardize_data(
 
     actual_pf_path = personal_finance_path
 
+    pf_found = False
+
     if not os.path.exists(actual_pf_path):
 
         if actual_pf_path.lower().endswith(".csv"):
@@ -311,43 +313,56 @@ def load_and_standardize_data(
                     f"Using Excel: {xlsx_path}"
                 )
 
+                pf_found = True
+
             else:
 
-                raise FileNotFoundError(
-                    "Personal Finance dataset not found."
+                print(
+                    "[WARNING] Personal Finance dataset not found. "
+                    "Training with Expenses dataset only."
                 )
 
         else:
 
-            raise FileNotFoundError(
-                f"Personal Finance dataset not found: "
-                f"{actual_pf_path}"
+            print(
+                f"[WARNING] Personal Finance dataset not found: "
+                f"{actual_pf_path}. Training with Expenses dataset only."
             )
-
-    if actual_pf_path.lower().endswith(".xlsx"):
-
-        df_pf = pd.read_excel(actual_pf_path)
 
     else:
 
-        df_pf = pd.read_csv(actual_pf_path)
+        pf_found = True
 
-    pf = pd.DataFrame()
+    if pf_found:
 
-    pf["Transaction Description"] = (
-        df_pf["Transaction Description"]
-        .fillna("")
-        .astype(str)
-    )
+        if actual_pf_path.lower().endswith(".xlsx"):
 
-    pf["Category"] = (
-        df_pf["Category"]
-        .apply(standardize_category)
-    )
+            df_pf = pd.read_excel(actual_pf_path)
 
-    frames.append(pf)
+        else:
 
-    print(f"Personal Finance Dataset Records: {len(pf)}")
+            df_pf = pd.read_csv(actual_pf_path)
+
+        pf = pd.DataFrame()
+
+        pf["Transaction Description"] = (
+            df_pf["Transaction Description"]
+            .fillna("")
+            .astype(str)
+        )
+
+        pf["Category"] = (
+            df_pf["Category"]
+            .apply(standardize_category)
+        )
+
+        frames.append(pf)
+
+        print(f"Personal Finance Dataset Records: {len(pf)}")
+
+    else:
+
+        print("Personal Finance Dataset Records: 0 (skipped)")
 
     # --------------------------------------------------------
     # COMBINE
