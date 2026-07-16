@@ -47,6 +47,15 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+const EXP_CAT_KEY = {
+  'Food & Dining': 'exp_cat_food', 'Rent & Housing': 'exp_cat_rent',
+  'Travel & Transport': 'exp_cat_transport', 'Utilities': 'exp_cat_utilities',
+  'Shopping': 'exp_cat_shopping', 'Health & Fitness': 'exp_cat_health',
+  'Entertainment': 'exp_cat_entertainment', 'Investment': 'exp_cat_investment',
+  'Salary': 'exp_cat_salary', 'Other': 'exp_cat_other',
+};
+function tExpCat(cat, t) { return t(EXP_CAT_KEY[cat] || 'exp_cat_other'); }
+
 export default function Overview({
     userProfile,
   healthScore,
@@ -381,7 +390,7 @@ export default function Overview({
           <div className="mt-3 flex items-center gap-2.5 text-xs bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-xl px-4 py-2.5">
             <CheckCircle2 size={13} className="text-[#0abfb8] flex-shrink-0" />
             <span className="text-[#0abfb8]">
-              {t('ov_categorized')} <strong>{expenseResult.category}</strong> ({Math.round(Number(expenseResult.confidence) * 100)}% {t('ov_confidence')})
+              {t('ov_categorized')} <strong>{tExpCat(expenseResult.category, t)}</strong> ({Math.round(Number(expenseResult.confidence) * 100)}% {t('ov_confidence')})
             </span>
           </div>
         )}

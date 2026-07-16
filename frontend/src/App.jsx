@@ -55,6 +55,15 @@ function calcAge(dob) {
   return Math.max(0, age);
 }
 
+const EXP_CAT_KEY = {
+  'Food & Dining': 'exp_cat_food', 'Rent & Housing': 'exp_cat_rent',
+  'Travel & Transport': 'exp_cat_transport', 'Utilities': 'exp_cat_utilities',
+  'Shopping': 'exp_cat_shopping', 'Health & Fitness': 'exp_cat_health',
+  'Entertainment': 'exp_cat_entertainment', 'Investment': 'exp_cat_investment',
+  'Salary': 'exp_cat_salary', 'Other': 'exp_cat_other',
+};
+function tExpCat(cat, t) { return t(EXP_CAT_KEY[cat] || 'exp_cat_other'); }
+
 function App() {
   // --- CORE VIEW STATE ---
   const { t, lang, setLang } = useLanguage();
@@ -2208,11 +2217,11 @@ if (currentView === "landing") {
     <div className="mt-5 grid grid-cols-2 gap-4">
       <div className="bg-white/[0.03] p-4 rounded-2xl text-center">
         <span className="text-[10px] uppercase text-brand-gray">
-          AI Category
+          {t('exp_ai_category')}
         </span>
 
         <div className="text-lg font-bold text-brand-cyan mt-1">
-          {expenseResult.category}
+          {tExpCat(expenseResult.category, t)}
         </div>
       </div>
 
