@@ -664,6 +664,53 @@ async def admin_promote_user(request: PromoteUserRequest, requesting_user_id: in
         db.close()
 
 
+@app.delete("/api/admin/users/{target_user_id}")
+async def admin_delete_user(target_user_id: int, requesting_user_id: int):
+    db = SessionLocal()
+    try:
+        requester = db.query(UserProfile).filter(UserProfile.id == requesting_user_id).first()
+        if not requester or requester.role != "admin":
+            raise HTTPException(status_code=403, detail="Admin access required.")
+        if target_user_id == requesting_user_id:
+            raise HTTPException(status_code=400, detail="You cannot delete your own account.")
+        target = db.query(UserProfile).filter(UserProfile.id == target_user_id).first()
+        if not target:
+            raise HTTPException(status_code=404, detail="User not found.")
+        db.delete(target)
+        db.commit()
+        return {"status": "ok", "deleted_user_id": target_user_id}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Delete failed: {e}")
+    finally:
+        db.close()
+
+
+@app.patch("/api/users/{user_id}")
+async def patch_user(user_id: int, payload: dict):
+    db = SessionLocal()
+    try:
+        user = db.query(UserProfile).filter(UserProfile.id == user_id).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found.")
+        if "annual_income" in payload:
+            val = float(payload["annual_income"])
+            if val <= 0:
+                raise HTTPException(status_code=400, detail="Income must be positive.")
+            user.annual_income = val
+        db.commit()
+        return {"status": "ok", "user_id": user_id, "annual_income": user.annual_income}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Update failed: {e}")
+    finally:
+        db.close()
+
+
 @app.get("/ping")
 async def ping():
     return {

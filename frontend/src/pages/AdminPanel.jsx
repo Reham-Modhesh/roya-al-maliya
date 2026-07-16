@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Shield, Users, Crown, User, RefreshCw, Search, ChevronDown } from 'lucide-react';
+import { Shield, Users, Crown, User, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { apiService } from '../services/api';
 
 export default function AdminPanel({ currentUserId }) {
@@ -8,6 +8,7 @@ export default function AdminPanel({ currentUserId }) {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [promoting, setPromoting] = useState(null);
+  const [deleting, setDeleting] = useState(null);
   const [toast, setToast] = useState('');
 
   const load = async () => {
@@ -25,17 +26,35 @@ export default function AdminPanel({ currentUserId }) {
 
   useEffect(() => { load(); }, []);
 
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3000);
+  };
+
   const handlePromote = async (userId, newRole) => {
     setPromoting(userId);
     try {
       await apiService.promoteUser(currentUserId, userId, newRole);
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
-      setToast(`User role updated to ${newRole}.`);
-      setTimeout(() => setToast(''), 3000);
+      showToast(`User role updated to ${newRole}.`);
     } catch (err) {
       setError(err.message);
     } finally {
       setPromoting(null);
+    }
+  };
+
+  const handleDelete = async (userId, userName) => {
+    if (!window.confirm(`Delete account for "${userName}"? This cannot be undone.`)) return;
+    setDeleting(userId);
+    try {
+      await apiService.deleteUser(currentUserId, userId);
+      setUsers(prev => prev.filter(u => u.id !== userId));
+      showToast(`Account for "${userName}" has been deleted.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleting(null);
     }
   };
 
@@ -45,7 +64,7 @@ export default function AdminPanel({ currentUserId }) {
   );
 
   const totalAdmins = users.filter(u => u.role === 'admin').length;
-  const totalUsers = users.filter(u => u.role === 'user').length;
+  const totalUsers  = users.filter(u => u.role === 'user').length;
 
   return (
     <div className="p-8 space-y-6 flex-grow">
@@ -71,9 +90,9 @@ export default function AdminPanel({ currentUserId }) {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Total Users', value: users.length, icon: <Users className="w-4 h-4 text-brand-cyan" />, color: 'text-white' },
-          { label: 'Admins', value: totalAdmins, icon: <Crown className="w-4 h-4 text-yellow-400" />, color: 'text-yellow-400' },
-          { label: 'Standard Users', value: totalUsers, icon: <User className="w-4 h-4 text-brand-gray" />, color: 'text-white' },
+          { label: 'Total Users',    value: users.length,  icon: <Users className="w-4 h-4 text-brand-cyan" />,   color: 'text-white'      },
+          { label: 'Admins',         value: totalAdmins,   icon: <Crown className="w-4 h-4 text-yellow-400" />,   color: 'text-yellow-400' },
+          { label: 'Standard Users', value: totalUsers,    icon: <User className="w-4 h-4 text-brand-gray" />,    color: 'text-white'      },
         ].map(({ label, value, icon, color }) => (
           <div key={label} className="glass-card p-5 rounded-2xl">
             <div className="flex items-center gap-2 mb-2">{icon}<span className="text-brand-gray text-xs">{label}</span></div>
@@ -110,11 +129,13 @@ export default function AdminPanel({ currentUserId }) {
 
       {/* Table */}
       <div className="glass-card rounded-2xl overflow-hidden">
-        <div className="grid grid-cols-[2fr_2fr_1fr_1fr] gap-0 px-5 py-3 border-b border-white/5 text-xs text-brand-gray font-medium uppercase tracking-wide">
+        {/* Header row */}
+        <div className="grid grid-cols-[2fr_2fr_1fr_auto_auto] gap-0 px-5 py-3 border-b border-white/5 text-xs text-brand-gray font-medium uppercase tracking-wide">
           <span>Name</span>
           <span>Email</span>
           <span>Role</span>
-          <span>Action</span>
+          <span className="pr-4">Promote</span>
+          <span>Delete</span>
         </div>
 
         {loading ? (
@@ -127,11 +148,15 @@ export default function AdminPanel({ currentUserId }) {
           filtered.map((u, i) => (
             <div
               key={u.id}
-              className={`grid grid-cols-[2fr_2fr_1fr_1fr] gap-0 items-center px-5 py-4 ${i < filtered.length - 1 ? 'border-b border-white/5' : ''} hover:bg-white/3 transition`}
+              className={`grid grid-cols-[2fr_2fr_1fr_auto_auto] gap-0 items-center px-5 py-4 ${
+                i < filtered.length - 1 ? 'border-b border-white/5' : ''
+              } hover:bg-white/3 transition`}
             >
               {/* Name */}
               <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${u.role === 'admin' ? 'bg-yellow-400/15 text-yellow-400' : 'bg-brand-cyan/10 text-brand-cyan'}`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${
+                  u.role === 'admin' ? 'bg-yellow-400/15 text-yellow-400' : 'bg-brand-cyan/10 text-brand-cyan'
+                }`}>
                   {u.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
@@ -155,8 +180,8 @@ export default function AdminPanel({ currentUserId }) {
                 </span>
               </div>
 
-              {/* Action */}
-              <div>
+              {/* Promote / "You" */}
+              <div className="pr-4">
                 {u.id === currentUserId ? (
                   <span className="text-brand-gray text-xs italic">You</span>
                 ) : (
@@ -170,6 +195,22 @@ export default function AdminPanel({ currentUserId }) {
                     }`}
                   >
                     {promoting === u.id ? '…' : u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
+                  </button>
+                )}
+              </div>
+
+              {/* Delete */}
+              <div>
+                {u.id === currentUserId ? (
+                  <span className="text-brand-gray text-xs">—</span>
+                ) : (
+                  <button
+                    onClick={() => handleDelete(u.id, u.name)}
+                    disabled={deleting === u.id}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-red-500/25 text-red-400 hover:bg-red-500/10 hover:border-red-500/40 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    {deleting === u.id ? '…' : 'Delete'}
                   </button>
                 )}
               </div>

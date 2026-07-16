@@ -43,6 +43,17 @@ import {
 } from 'lucide-react';
 import { apiService } from './services/api';
 
+// Pure helper — compute age from ISO date string (yyyy-mm-dd)
+function calcAge(dob) {
+  if (!dob) return 0;
+  const today = new Date();
+  const birth = new Date(dob);
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+  return Math.max(0, age);
+}
+
 function App() {
   // --- CORE VIEW STATE ---
   // 'onboarding' (View 1) or 'dashboard' (View 2)
@@ -83,9 +94,14 @@ const [activeTab, setActiveTab] = useState(() => {
   });
 
   // Onboarding form state
+  // Income edit state for Settings tab
+  const [incomeEditing, setIncomeEditing] = useState(false);
+  const [incomeEditVal, setIncomeEditVal] = useState('');
+  const [incomeSaving, setIncomeSaving] = useState(false);
+
   const [formData, setFormData] = useState({
     name: '',
-    age: '',
+    dob: '',
     income: '',
     debt: '',
     education: "",
@@ -466,12 +482,18 @@ const categoryMapping = {
  const handleOnboardSubmit = async (e) => {
   e.preventDefault();
 
+  const computedAge = calcAge(formData.dob);
+
   if (
     !formData.name.trim() ||
-    !formData.age ||
+    !formData.dob ||
+    computedAge < 18 ||
     !formData.income ||
     !formData.debt
   ) {
+    if (formData.dob && computedAge < 18) {
+      alert('You must be at least 18 years old to register.');
+    }
     return;
   }
 
@@ -480,7 +502,7 @@ const categoryMapping = {
   try {
     const profileData = {
       name: formData.name,
-      age: parseInt(formData.age, 10),
+      age: computedAge,
       income: parseFloat(formData.income),
       debt: parseFloat(formData.debt),
       education: formData.education || "Bachelor's",
@@ -1447,19 +1469,23 @@ if (currentView === "landing") {
               />
             </div>
 
-            {/* Age & Education Grid */}
+            {/* DOB & Education Grid */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-brand-gray block mb-1 font-medium">Age</label>
-                <input 
-                  type="number" 
+                <label className="text-xs text-brand-gray block mb-1 font-medium">Date of Birth</label>
+                <input
+                  type="date"
                   required
-                  min="18" 
-                  max="100"
-                  value={formData.age}
-                  onChange={(e) => setFormData(prev => ({ ...prev, age: e.target.value }))}
-                  className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white"
+                  max={new Date(Date.now() - 18 * 365.25 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                  value={formData.dob}
+                  onChange={(e) => setFormData(prev => ({ ...prev, dob: e.target.value }))}
+                  className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white [color-scheme:dark]"
                 />
+                {formData.dob && (
+                  <p className="text-[10px] text-brand-cyan mt-1 font-medium">
+                    Age: {calcAge(formData.dob)} years old
+                  </p>
+                )}
               </div>
 
               <div>
@@ -2714,12 +2740,61 @@ if (currentView === "landing") {
 
         <div className="space-y-4 text-sm">
 
-          <div className="flex justify-between">
+          <div className="flex justify-between items-center">
             <span className="text-brand-gray">Annual Income</span>
-
-            <span className="text-white font-semibold">
-              SAR {userProfile.income.toLocaleString()}
-            </span>
+            {incomeEditing ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-brand-gray">SAR</span>
+                <input
+                  type="number"
+                  min="1000"
+                  autoFocus
+                  value={incomeEditVal}
+                  onChange={e => setIncomeEditVal(e.target.value)}
+                  className="w-32 text-sm px-2 py-1 bg-[#0E1326] border border-brand-cyan/40 rounded-lg text-white focus:outline-none focus:border-brand-cyan text-right"
+                />
+                <button
+                  disabled={incomeSaving}
+                  onClick={async () => {
+                    const val = parseFloat(incomeEditVal);
+                    if (!val || val <= 0) return;
+                    setIncomeSaving(true);
+                    try {
+                      const uid = Number(localStorage.getItem('roya_user_id'));
+                      await apiService.updateUserIncome(uid, val);
+                      setUserProfile(prev => ({ ...prev, income: val }));
+                      setCashflow(prev => ({ ...prev, income: Math.round(val / 12) }));
+                      setIncomeEditing(false);
+                    } catch (err) {
+                      alert('Failed to save: ' + err.message);
+                    } finally {
+                      setIncomeSaving(false);
+                    }
+                  }}
+                  className="text-[10px] font-bold px-2 py-1 bg-brand-green/20 text-brand-green border border-brand-green/30 rounded-lg hover:bg-brand-green/30 transition cursor-pointer disabled:opacity-50"
+                >
+                  {incomeSaving ? '…' : 'Save'}
+                </button>
+                <button
+                  onClick={() => setIncomeEditing(false)}
+                  className="text-[10px] px-2 py-1 bg-white/5 text-brand-gray border border-white/10 rounded-lg hover:bg-white/10 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="text-white font-semibold">
+                  SAR {userProfile.income.toLocaleString()}
+                </span>
+                <button
+                  onClick={() => { setIncomeEditVal(userProfile.income.toString()); setIncomeEditing(true); }}
+                  className="text-[10px] text-brand-cyan hover:text-[#00B4D8] underline hover:no-underline transition cursor-pointer font-semibold"
+                >
+                  Edit
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-between">

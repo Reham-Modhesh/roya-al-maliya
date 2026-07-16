@@ -76,6 +76,26 @@ export const apiService = {
     }
   },
 
+  deleteUser: async (adminUserId, targetUserId) => {
+    try {
+      const response = await apiClient.delete(`/api/admin/users/${targetUserId}`, {
+        params: { requesting_user_id: adminUserId },
+      });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
+  updateUserIncome: async (userId, annualIncome) => {
+    try {
+      const response = await apiClient.patch(`/api/users/${userId}`, { annual_income: annualIncome });
+      return response.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error));
+    }
+  },
+
   // =========================================================
   // 1. CHECK BACKEND STATUS
   // =========================================================
