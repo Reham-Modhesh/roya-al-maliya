@@ -144,8 +144,8 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[380px] h-12 rounded-full bg-[#0abfb8]/20 blur-2xl" />
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 w-[340px] h-6 rounded-full bg-[#0abfb8]/30 blur-xl" />
             </div>
-            <div className="relative z-10 mb-8" style={{ perspective: '1200px' }}>
-              <div className="w-[360px] rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#0d1e2e] to-[#091520] shadow-2xl"
+            <div className="relative z-10 mb-8 group/main transition-all duration-300 hover:z-30 cursor-pointer" style={{ perspective: '1200px' }}>
+              <div className="w-[360px] rounded-2xl overflow-hidden border border-white/10 bg-gradient-to-b from-[#0d1e2e] to-[#091520] shadow-2xl transition-all duration-300 group-hover/main:shadow-[0_0_48px_rgba(10,191,184,0.22)]"
                 style={{ transform: 'rotateY(-8deg) rotateX(4deg)', transformStyle: 'preserve-3d' }}>
                 <div className="px-5 pt-4 pb-3 border-b border-white/8">
                   <div className="text-white/80 font-semibold text-sm mb-0.5">Future Financial Projection</div>
@@ -175,7 +175,7 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               </div>
             </div>
             {/* Floating: Plan to Buy a Home */}
-            <div className="absolute left-0 top-1/3 z-20 w-36 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-3 shadow-xl">
+            <div className="absolute left-0 top-1/3 z-20 w-36 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-3 shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.12] hover:z-30 hover:border-[#0abfb8]/30 hover:shadow-[0_0_32px_rgba(10,191,184,0.18)]" style={{ transformOrigin: 'left center' }}>
               <div className="w-full h-20 rounded-lg bg-gradient-to-br from-[#0d2535] to-[#1a3a4a] mb-2 flex items-center justify-center">
                 <svg viewBox="0 0 80 60" className="w-20 h-16 opacity-80">
                   <rect x="0" y="0" width="80" height="60" fill="#0a2030" />
@@ -193,7 +193,7 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               </div>
             </div>
             {/* Floating: Expected Income */}
-            <div className="absolute right-0 top-4 z-20 w-44 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-4 shadow-xl">
+            <div className="absolute right-0 top-4 z-20 w-44 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-4 shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.12] hover:z-30 hover:border-[#0abfb8]/30 hover:shadow-[0_0_32px_rgba(10,191,184,0.18)]" style={{ transformOrigin: 'right top' }}>
               <div className="flex items-center gap-2 mb-2">
                 <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 flex items-center justify-center">
                   <div className="w-4 h-4 rounded bg-[#0abfb8]/60" />
@@ -204,7 +204,7 @@ export default function LandingPage({ onGetStarted, onLogin }) {
               <div className="text-white/40 text-xs mt-0.5">SAR Annually</div>
             </div>
             {/* Floating: Financial Health */}
-            <div className="absolute right-0 bottom-12 z-20 w-44 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-4 shadow-xl">
+            <div className="absolute right-0 bottom-12 z-20 w-44 rounded-2xl border border-white/12 bg-gradient-to-b from-[#0d1e2e] to-[#091520] p-4 shadow-xl cursor-pointer transition-all duration-300 hover:scale-[1.12] hover:z-30 hover:border-[#0abfb8]/30 hover:shadow-[0_0_32px_rgba(10,191,184,0.18)]" style={{ transformOrigin: 'right bottom' }}>
               <div className="text-white/70 text-xs font-medium mb-3">Financial Health</div>
               <div className="flex items-center gap-3">
                 <div className="relative w-14 h-14 flex-shrink-0">
