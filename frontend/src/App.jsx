@@ -4,6 +4,13 @@ import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import AdminPanel from "./pages/AdminPanel";
 import Overview from "./pages/Overview";
+import NewSimulation from "./pages/NewSimulation";
+import HomePurchaseForm from "./pages/HomePurchaseForm";
+import SimulationResults from "./pages/SimulationResults";
+import ScenarioComparison from "./pages/ScenarioComparison";
+import SimulationHistory from "./pages/SimulationHistory";
+import Recommendations from "./pages/Recommendations";
+import FinancialInfo from "./pages/FinancialInfo";
 import { 
   Home, 
   PieChart, 
@@ -137,6 +144,17 @@ const [investmentError, setInvestmentError] = useState('');
   const [simLoading, setSimLoading] = useState(false);
   const [simResult, setSimResult] = useState(null);
 
+  // ── Home Purchase simulation state (Task #6) ────────────────────────────────
+  const [homePurchaseResult, setHomePurchaseResult] = useState(null);
+  const [homePurchaseFormData, setHomePurchaseFormData] = useState(null);
+  const [simulationHistory, setSimulationHistory] = useState(() => {
+    try {
+      const uid = localStorage.getItem('roya_user_id');
+      if (!uid) return [];
+      return JSON.parse(localStorage.getItem(`roya_sim_history_${uid}`) || '[]');
+    } catch { return []; }
+  });
+
   // --- ADD EXPENSE / INCOME MODAL STATE VARIABLES ---
   const [activeModal, setActiveModal] = useState(null); // 'expense' | 'income' | null
   const [expenseForm, setExpenseForm] = useState({
@@ -192,6 +210,19 @@ const [budgets, setBudgets] = useState([
 useEffect(() => {
   localStorage.setItem('roya_active_tab', activeTab);
 }, [activeTab]);
+
+// Reload user-scoped simulation history each time a user signs in
+useEffect(() => {
+  if (currentView === 'dashboard') {
+    const uid = localStorage.getItem('roya_user_id');
+    if (uid) {
+      try {
+        const stored = JSON.parse(localStorage.getItem(`roya_sim_history_${uid}`) || '[]');
+        setSimulationHistory(stored);
+      } catch { setSimulationHistory([]); }
+    }
+  }
+}, [currentView]);
 
 useEffect(() => {
   const savedInvestmentResult =
@@ -1092,6 +1123,10 @@ const handleSignOut = () => {
   setInvestmentResult(null);
   setLoanComparison(null);
   setTransactions([]);
+  // Clear simulation state so next user's sign-in starts with a clean slate
+  setHomePurchaseResult(null);
+  setHomePurchaseFormData(null);
+  setSimulationHistory([]);
   setUserRole('user');
   setUserEmail('');
   setCurrentView("landing");
@@ -1109,6 +1144,31 @@ const handleSignOut = () => {
     creditScore: "720",
   });
 };
+
+  // ── Simulation complete handler (called by HomePurchaseForm) ────────────────
+  const handleSimComplete = (result, formData) => {
+    setHomePurchaseResult(result);
+    setHomePurchaseFormData(formData);
+    const scenarios = result?.result?.ranked_scenarios ?? [];
+    const riskRaw = scenarios[0]?.risk_level ?? 'MEDIUM';
+    const riskLabel = riskRaw.charAt(0).toUpperCase() + riskRaw.slice(1).toLowerCase();
+    const entry = {
+      id: Date.now(),
+      type: 'Home Purchase',
+      riskLevel: riskLabel,
+      date: new Date().toISOString(),
+      result,
+      formData,
+    };
+    setSimulationHistory(prev => {
+      const uid = localStorage.getItem('roya_user_id');
+      const key = uid ? `roya_sim_history_${uid}` : 'roya_sim_history_guest';
+      const updated = [entry, ...prev].slice(0, 20);
+      localStorage.setItem(key, JSON.stringify(updated));
+      return updated;
+    });
+    setActiveTab('SimResults');
+  };
 
   // Sign-in handler
   const handleSignIn = async (email, password) => {
@@ -1543,7 +1603,9 @@ if (currentView === "landing") {
             { name: 'Recommendations',  label: 'Recommendations',        icon: CheckCircle},
             { name: 'FinancialInfo',    label: 'Financial Information',  icon: BarChart2  },
           ].map(({ name, label, icon: Icon }) => {
-            const isActive = activeTab === name;
+            // Highlight NewSim during the simulation sub-flow
+            const SIM_SUB = ['SimForm', 'SimResults', 'ScenarioComparison'];
+            const isActive = activeTab === name || (name === 'NewSim' && SIM_SUB.includes(activeTab));
             return (
               <button
                 key={name}
@@ -1644,17 +1706,77 @@ if (currentView === "landing") {
           />
         )}
 
-        {/* ── Coming Soon pages (Task #6 simulation system) ──────────────── */}
-        {['NewSim', 'PrevSim', 'Recommendations', 'FinancialInfo'].includes(activeTab) && (
+        {/* ── Simulation system pages ─────────────────────────────────────── */}
+        {activeTab === 'NewSim' && (
+          <NewSimulation onSelectHomePurchase={() => setActiveTab('SimForm')} />
+        )}
+        {activeTab === 'SimForm' && (
+          <HomePurchaseForm
+            userProfile={userProfile}
+            cashflow={cashflow}
+            liabilities={liabilities}
+            healthScore={healthScore}
+            creditClass={creditClass}
+            onSimulationComplete={handleSimComplete}
+            onBack={() => setActiveTab('NewSim')}
+          />
+        )}
+        {activeTab === 'SimResults' && homePurchaseResult && (
+          <SimulationResults
+            simResult={homePurchaseResult}
+            simFormData={homePurchaseFormData}
+            userProfile={userProfile}
+            cashflow={cashflow}
+            onCompareScenarios={() => setActiveTab('ScenarioComparison')}
+            onBack={() => setActiveTab('NewSim')}
+          />
+        )}
+        {activeTab === 'SimResults' && !homePurchaseResult && (
           <div className="flex-1 flex items-center justify-center bg-[#f6f8fa] min-h-screen">
             <div className="text-center p-10">
-              <div className="w-16 h-16 bg-white rounded-2xl border border-gray-100 shadow-sm flex items-center justify-center mx-auto mb-4">
-                <Sparkles className="w-7 h-7 text-[#2a9d8f]" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-700 mb-2">Coming Soon</h2>
-              <p className="text-gray-400 text-sm max-w-xs mx-auto">This feature is being built and will be available soon.</p>
+              <p className="text-gray-400 mb-3">No simulation result yet.</p>
+              <button onClick={() => setActiveTab('NewSim')}
+                className="text-sm text-[#2a9d8f] hover:underline cursor-pointer">
+                Run a simulation →
+              </button>
             </div>
           </div>
+        )}
+        {activeTab === 'ScenarioComparison' && (
+          <ScenarioComparison
+            simResult={homePurchaseResult}
+            simFormData={homePurchaseFormData}
+            userProfile={userProfile}
+            cashflow={cashflow}
+            onBack={() => setActiveTab('SimResults')}
+          />
+        )}
+        {activeTab === 'PrevSim' && (
+          <SimulationHistory
+            simHistory={simulationHistory}
+            onShowResult={(item) => {
+              setHomePurchaseResult(item.result);
+              setHomePurchaseFormData(item.formData);
+              setActiveTab('SimResults');
+            }}
+          />
+        )}
+        {activeTab === 'Recommendations' && (
+          <Recommendations
+            userProfile={userProfile}
+            healthScore={healthScore}
+            creditClass={creditClass}
+            cashflow={cashflow}
+            liabilities={liabilities}
+          />
+        )}
+        {activeTab === 'FinancialInfo' && (
+          <FinancialInfo
+            userProfile={userProfile}
+            cashflow={cashflow}
+            liabilities={liabilities}
+            transactions={transactions}
+          />
         )}
 
         {/* ── Legacy Home content — preserved as dead code, Overview replaced it ── */}
