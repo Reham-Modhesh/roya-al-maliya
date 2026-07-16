@@ -7,7 +7,7 @@ const DURATIONS  = [1, 2, 3, 4, 5, 6];
 const CREDIT_MAP = { High: 780, Average: 710, Low: 610 };
 
 const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 placeholder-white/20 transition';
-const selectCls = inputCls + ' cursor-pointer [color-scheme:dark]';
+const selectCls = 'w-full border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white bg-[#0d1e2e] focus:outline-none focus:border-[#0abfb8]/50 transition cursor-pointer [color-scheme:dark]';
 const labelCls  = 'block text-xs font-semibold text-white/50 mb-1.5';
 
 export default function EducationForm({ userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack }) {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Clock, Eye, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const RISK_STYLE = {
   Low:    'bg-green-500/15 text-green-400 border-green-500/30',
@@ -16,24 +17,25 @@ function formatDate(iso) {
 }
 
 export default function SimulationHistory({ simHistory, onShowResult }) {
+  const { t } = useLanguage();
   return (
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-4xl mx-auto">
 
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">Simulation History</h1>
-          <p className="text-white/40 text-sm mt-1">Review and reload your previous financial simulations</p>
+          <h1 className="text-2xl font-bold text-white">{t('hist_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('hist_subtitle')}</p>
         </div>
 
         {/* Table */}
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm overflow-hidden">
           {/* Table header */}
           <div className="grid grid-cols-[2fr_1fr_1fr_auto] gap-4 px-6 py-4 border-b border-white/8 text-xs font-semibold text-white/40 uppercase tracking-wide">
-            <span>Type of simulation</span>
-            <span>Risk level</span>
-            <span>Time</span>
-            <span>Action</span>
+            <span>{t('hist_type')}</span>
+            <span>{t('hist_risk')}</span>
+            <span>{t('hist_time')}</span>
+            <span>{t('hist_action')}</span>
           </div>
 
           {/* Rows */}
@@ -42,8 +44,8 @@ export default function SimulationHistory({ simHistory, onShowResult }) {
               <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center mb-4">
                 <Clock className="w-5 h-5 text-white/25" />
               </div>
-              <p className="text-white/40 text-sm font-medium">No simulations yet</p>
-              <p className="text-white/25 text-xs mt-1">Run a simulation to see it here</p>
+              <p className="text-white/40 text-sm font-medium">{t('hist_empty')}</p>
+              <p className="text-white/25 text-xs mt-1">{t('hist_empty2')}</p>
             </div>
           ) : (
             simHistory.map((item, i) => (
@@ -79,7 +81,7 @@ export default function SimulationHistory({ simHistory, onShowResult }) {
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0abfb8] text-[#07111d] text-xs font-semibold hover:bg-[#08aaa4] transition cursor-pointer"
                 >
                   <Eye className="w-3 h-3" />
-                  Show Result
+                  {t('hist_show')}
                 </button>
               </div>
             ))

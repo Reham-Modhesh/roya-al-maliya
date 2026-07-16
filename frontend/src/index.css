@@ -20,6 +20,10 @@
     color: #ffffff;
     font-family: "Inter", sans-serif;
   }
+  [dir="rtl"] body,
+  [dir="rtl"] {
+    font-family: "Cairo", sans-serif;
+  }
 }
 
 /* Custom Glassmorphic Card Styling */

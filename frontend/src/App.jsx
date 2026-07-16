@@ -42,6 +42,7 @@ import {
   PlusCircle,
 } from 'lucide-react';
 import { apiService } from './services/api';
+import { useLanguage } from './i18n/LanguageContext';
 
 // Pure helper — compute age from ISO date string (yyyy-mm-dd)
 function calcAge(dob) {
@@ -56,7 +57,7 @@ function calcAge(dob) {
 
 function App() {
   // --- CORE VIEW STATE ---
-  // 'onboarding' (View 1) or 'dashboard' (View 2)
+  const { t, lang, setLang } = useLanguage();
   const [authLoading, setAuthLoading] = useState(true);
   const [currentView, setCurrentView] = useState('landing');
   const [onboardLoading, setOnboardLoading] = useState(false);
@@ -495,7 +496,7 @@ const categoryMapping = {
     !formData.debt
   ) {
     if (formData.dob && computedAge < 18) {
-      alert('You must be at least 18 years old to register.');
+      alert(t('ob_underage'));
     }
     return;
   }
@@ -620,14 +621,12 @@ setLiabilities({
         .socio_economic_profile
         .benchmark_spending;
 
+    // Do NOT pre-fill expenses with benchmark data — expenses must reflect
+    // only what the user actually enters via the expense tracker.
     setCashflow({
       income: Math.round(monthlyIncome),
-
-      expenses: Math.round(benchmarkSpending),
-
-      net: Math.round(
-        monthlyIncome - benchmarkSpending
-      ),
+      expenses: 0,
+      net: Math.round(monthlyIncome),
     });
 
     // =====================================================
@@ -1451,23 +1450,23 @@ if (currentView === "landing") {
           <div className="border-b border-white/5 pb-4">
             <h2 className="text-xl font-bold font-display text-white flex items-center gap-2">
               <UserIcon className="w-5 h-5 text-brand-cyan" />
-              Create Your Financial Profile
+              {t('ob_title')}
             </h2>
             <p className="text-xs text-brand-gray mt-1">
-              Provide basic details to initialize your ML credit and demographic benchmarks.
+              {t('ob_subtitle')}
             </p>
           </div>
 
           <form onSubmit={handleOnboardSubmit} className="space-y-4">
             {/* User Name */}
             <div>
-              <label className="text-xs text-brand-gray block mb-1 font-medium">Your Name</label>
+              <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_name')}</label>
               <input 
                 type="text" 
                 required
                 value={formData.name}
                 onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                placeholder="Enter your name..."
+                placeholder={t('ob_name_ph')}
                 className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white placeholder-brand-gray"
               />
             </div>
@@ -1475,7 +1474,7 @@ if (currentView === "landing") {
             {/* DOB & Education Grid */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-brand-gray block mb-1 font-medium">Date of Birth</label>
+                <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_dob')}</label>
                 <input
                   type="date"
                   required
@@ -1486,22 +1485,22 @@ if (currentView === "landing") {
                 />
                 {formData.dob && (
                   <p className="text-[10px] text-brand-cyan mt-1 font-medium">
-                    Age: {calcAge(formData.dob)} years old
+                    {calcAge(formData.dob)} {t('ob_age')}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="text-xs text-brand-gray block mb-1 font-medium">Education Level</label>
+                <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_education')}</label>
                 <select 
                   value={formData.education}
                   onChange={(e) => setFormData(prev => ({ ...prev, education: e.target.value }))}
                   className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white"
                 >
-                  <option value="Bachelor's">Bachelor's Degree</option>
-                  <option value="Master's">Master's Degree</option>
-                  <option value="PhD">Doctorate (PhD)</option>
-                  <option value="Secondary education">Secondary School</option>
+                  <option value="Bachelor's">{t('edu_bachelor')}</option>
+                  <option value="Master's">{t('edu_master')}</option>
+                  <option value="PhD">{t('edu_phd')}</option>
+                  <option value="Secondary education">{t('edu_secondary')}</option>
                 </select>
               </div>
             </div>
@@ -1509,27 +1508,27 @@ if (currentView === "landing") {
             {/* Income & Debt Grid */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-brand-gray block mb-1 font-medium">Annual Income (SAR)</label>
+                <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_income')}</label>
                 <input 
                   type="number" 
                   required
                   min="1000"
                   value={formData.income}
                   onChange={(e) => setFormData(prev => ({ ...prev, income: e.target.value }))}
-                  placeholder="e.g. 144000"
+                  placeholder={t('ob_income_ph')}
                   className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white"
                 />
               </div>
 
               <div>
-                <label className="text-xs text-brand-gray block mb-1 font-medium">Current Total Debt (SAR)</label>
+                <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_debt')}</label>
                 <input 
                   type="number" 
                   required
                   min="0"
                   value={formData.debt}
                   onChange={(e) => setFormData(prev => ({ ...prev, debt: e.target.value }))}
-                  placeholder="e.g. 60000"
+                  placeholder={t('ob_debt_ph')}
                   className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white"
                 />
               </div>
@@ -1537,17 +1536,17 @@ if (currentView === "landing") {
 
             {/* City/Location */}
             <div>
-              <label className="text-xs text-brand-gray block mb-1 font-medium">Location / Administrative City</label>
+              <label className="text-xs text-brand-gray block mb-1 font-medium">{t('ob_location')}</label>
               <select 
                 value={formData.city}
                 onChange={(e) => setFormData(prev => ({ ...prev, city: e.target.value }))}
                 className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl focus:outline-none focus:border-brand-cyan transition text-white"
               >
-                <option value="Riyadh">Riyadh Region</option>
-                <option value="Makkah">Makkah Al-Mukarramah Region</option>
-                <option value="Eastern Region">Eastern Region (Al-Sharqiyah)</option>
-                <option value="Madinah">Al-Madinah Al-Munawwarah Region</option>
-                <option value="Asir">Asir Region</option>
+                <option value="Riyadh">{t('city_riyadh')}</option>
+                <option value="Makkah">{t('city_makkah')}</option>
+                <option value="Eastern Region">{t('city_eastern')}</option>
+                <option value="Madinah">{t('city_madinah')}</option>
+                <option value="Asir">{t('city_asir')}</option>
               </select>
             </div>
 
@@ -1560,12 +1559,12 @@ if (currentView === "landing") {
               {onboardLoading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-[#0E1326]" />
-                  Generating AI Twin...
+                  {t('ob_submitting')}
                 </>
               ) : (
                 <>
                   <CheckCircle className="w-4 h-4 text-[#0E1326]" />
-                  Create Profile
+                  {t('ob_submit')}
                 </>
               )}
             </button>
@@ -1575,14 +1574,14 @@ if (currentView === "landing") {
         {/* Small server connection flag at bottom */}
         <div className="mt-6 flex items-center gap-2 text-xs text-brand-gray bg-white/5 px-3 py-1 rounded-full border border-white/5">
           <span className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-brand-green animate-pulse' : 'bg-brand-cyan'}`} />
-          {backendOnline ? 'FastAPI Backend Online (Live Mode)' : 'FastAPI Backend Offline (Offline Failover Enabled)'}
+          {backendOnline ? t('ob_backend_on') : t('ob_backend_off')}
         </div>
 
         <div className="grid grid-cols-3 gap-4">
 
   <div>
     <label className="text-xs text-brand-gray block mb-1">
-      Current Savings (SAR)
+      {t('ob_savings')}
     </label>
 
     <input
@@ -1602,7 +1601,7 @@ if (currentView === "landing") {
 
   <div>
     <label className="text-xs text-brand-gray block mb-1">
-      Monthly Debt Payments
+      {t('ob_monthly_debt')}
     </label>
 
     <input
@@ -1623,7 +1622,7 @@ if (currentView === "landing") {
 
   <div>
     <label className="text-xs text-brand-gray block mb-1">
-      Credit Score
+      {t('ob_credit_score')}
     </label>
 
     <input
@@ -1671,11 +1670,11 @@ if (currentView === "landing") {
         {/* Primary navigation (matches Figma) */}
         <nav className="flex-1 px-2 space-y-0.5 overflow-y-auto overflow-x-hidden">
           {[
-            { name: 'Overview',         label: 'Overview',               icon: Home       },
-            { name: 'NewSim',           label: 'New simulation',         icon: PlusCircle },
-            { name: 'PrevSim',          label: 'Previous simulation',    icon: Clock      },
-            { name: 'Recommendations',  label: 'Recommendations',        icon: CheckCircle},
-            { name: 'FinancialInfo',    label: 'Financial Information',  icon: BarChart2  },
+            { name: 'Overview',         label: t('nav_overview'),        icon: Home       },
+            { name: 'NewSim',           label: t('nav_new_sim'),         icon: PlusCircle },
+            { name: 'PrevSim',          label: t('nav_prev_sim'),        icon: Clock      },
+            { name: 'Recommendations',  label: t('nav_recommendations'), icon: CheckCircle},
+            { name: 'FinancialInfo',    label: t('nav_financial_info'),  icon: BarChart2  },
           ].map(({ name, label, icon: Icon }) => {
             // Highlight NewSim during the simulation sub-flow
             const SIM_SUB = ['SimForm','LoanForm','CarForm','InvForm','EduForm','EntertainForm','SimResults','ScenarioComparison'];
@@ -1703,11 +1702,11 @@ if (currentView === "landing") {
           <div className="border-t border-white/10 my-2" />
 
           {/* Legacy tools — existing functionality kept accessible */}
-          {!sidebarCollapsed && <p className="text-white/30 text-[10px] uppercase tracking-wider px-4 py-1">Tools</p>}
+          {!sidebarCollapsed && <p className="text-white/30 text-[10px] uppercase tracking-wider px-4 py-1">{t('nav_tools')}</p>}
           {[
-            { name: 'Budget',       label: 'Budget Tracker', icon: PieChart  },
-            { name: 'Debt Manager', label: 'Debt Manager',   icon: Sliders   },
-            { name: 'Invest',       label: 'Investments',    icon: TrendingUp },
+            { name: 'Budget',       label: t('nav_budget'),  icon: PieChart  },
+            { name: 'Debt Manager', label: t('nav_debt'),    icon: Sliders   },
+            { name: 'Invest',       label: t('nav_invest'),  icon: TrendingUp },
           ].map(({ name, label, icon: Icon }) => {
             const isActive = activeTab === name;
             return (
@@ -1733,8 +1732,8 @@ if (currentView === "landing") {
         {/* Bottom section — Settings, Admin, Log Out */}
         <div className="px-2 pb-6 border-t border-white/10 pt-3 space-y-0.5">
           {[
-            { name: 'Profile', label: 'Settings', icon: Sliders },
-            ...(userRole === 'admin' ? [{ name: 'Admin', label: 'Admin Panel', icon: Shield }] : []),
+            { name: 'Profile', label: t('nav_settings'), icon: Sliders },
+            ...(userRole === 'admin' ? [{ name: 'Admin', label: t('nav_admin'), icon: Shield }] : []),
           ].map(({ name, label, icon: Icon }) => {
             const isActive = activeTab === name;
             return (
@@ -1757,13 +1756,13 @@ if (currentView === "landing") {
           })}
           <button
             onClick={handleSignOut}
-            title={sidebarCollapsed ? 'Log Out' : undefined}
+            title={sidebarCollapsed ? t('nav_logout') : undefined}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/65 hover:text-white hover:bg-white/8 transition-all duration-200 cursor-pointer ${
               sidebarCollapsed ? 'justify-center' : ''
             }`}
           >
             <LogOut className="w-4 h-4 flex-shrink-0" />
-            {!sidebarCollapsed && <span className="truncate text-left">Log Out</span>}
+            {!sidebarCollapsed && <span className="truncate text-left">{t('nav_logout')}</span>}
           </button>
         </div>
       </aside>
@@ -2698,11 +2697,11 @@ if (currentView === "landing") {
 
     <div className="border-b border-white/5 pb-4">
       <h3 className="text-xl font-bold font-display text-white">
-        Financial Profile
+        {t('set_title')}
       </h3>
 
       <p className="text-xs text-brand-gray mt-1">
-        Your personal financial data and AI-generated risk assessment.
+        {t('set_subtitle')}
       </p>
     </div>
 
@@ -2712,34 +2711,34 @@ if (currentView === "landing") {
       <div className="glass-card p-6 rounded-3xl space-y-5">
 
         <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3">
-          Personal Information
+          {t('set_personal')}
         </h4>
 
         <div className="space-y-4 text-sm">
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Name</span>
+            <span className="text-brand-gray">{t('set_name')}</span>
             <span className="text-white font-semibold">
               {userProfile.name}
             </span>
           </div>
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Age</span>
+            <span className="text-brand-gray">{t('set_age')}</span>
             <span className="text-white font-semibold">
               {userProfile.age}
             </span>
           </div>
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Education</span>
+            <span className="text-brand-gray">{t('set_education')}</span>
             <span className="text-white font-semibold">
               {userProfile.education}
             </span>
           </div>
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Region</span>
+            <span className="text-brand-gray">{t('set_region')}</span>
             <span className="text-white font-semibold">
               {userProfile.city}
             </span>
@@ -2754,13 +2753,13 @@ if (currentView === "landing") {
       <div className="glass-card p-6 rounded-3xl space-y-5">
 
         <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3">
-          Financial Information
+          {t('set_financial')}
         </h4>
 
         <div className="space-y-4 text-sm">
 
           <div className="flex justify-between items-center">
-            <span className="text-brand-gray">Annual Income</span>
+            <span className="text-brand-gray">{t('set_income')}</span>
             {incomeEditing ? (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-brand-gray">SAR</span>
@@ -2792,13 +2791,13 @@ if (currentView === "landing") {
                   }}
                   className="text-[10px] font-bold px-2 py-1 bg-brand-green/20 text-brand-green border border-brand-green/30 rounded-lg hover:bg-brand-green/30 transition cursor-pointer disabled:opacity-50"
                 >
-                  {incomeSaving ? '…' : 'Save'}
+                  {incomeSaving ? '…' : t('set_save')}
                 </button>
                 <button
                   onClick={() => setIncomeEditing(false)}
                   className="text-[10px] px-2 py-1 bg-white/5 text-brand-gray border border-white/10 rounded-lg hover:bg-white/10 transition cursor-pointer"
                 >
-                  Cancel
+                  {t('set_cancel')}
                 </button>
               </div>
             ) : (
@@ -2810,14 +2809,14 @@ if (currentView === "landing") {
                   onClick={() => { setIncomeEditVal(userProfile.income.toString()); setIncomeEditing(true); }}
                   className="text-[10px] text-brand-cyan hover:text-[#00B4D8] underline hover:no-underline transition cursor-pointer font-semibold"
                 >
-                  Edit
+                  {t('set_edit')}
                 </button>
               </div>
             )}
           </div>
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Total Debt</span>
+            <span className="text-brand-gray">{t('set_debt')}</span>
 
             <span className="text-white font-semibold">
               SAR {userProfile.debt.toLocaleString()}
@@ -2825,7 +2824,7 @@ if (currentView === "landing") {
           </div>
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Monthly Income</span>
+            <span className="text-brand-gray">{t('set_monthly_income')}</span>
 
             <span className="text-white font-semibold">
               SAR {cashflow.income.toLocaleString()}
@@ -2833,7 +2832,7 @@ if (currentView === "landing") {
           </div>
 
           <div className="flex justify-between">
-            <span className="text-brand-gray">Monthly Expenses</span>
+            <span className="text-brand-gray">{t('set_monthly_expenses')}</span>
 
             <span className="text-white font-semibold">
               SAR {cashflow.expenses.toLocaleString()}
@@ -2852,7 +2851,7 @@ if (currentView === "landing") {
     <div className="glass-card p-6 rounded-3xl">
 
       <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3 mb-6">
-        AI Financial Assessment
+        {t('set_ai_title')}
       </h4>
 
 
@@ -2864,7 +2863,7 @@ if (currentView === "landing") {
         <div className="bg-white/[0.03] rounded-2xl p-5">
 
           <span className="text-xs text-brand-gray">
-            Financial Health Score
+            {t('set_health_score')}
           </span>
 
           <div className="text-3xl font-extrabold text-brand-green mt-2">
@@ -2874,7 +2873,7 @@ if (currentView === "landing") {
           </div>
 
           <span className="text-[10px] text-brand-gray">
-            out of 100
+            {t('set_of_100')}
           </span>
 
         </div>
@@ -2885,7 +2884,7 @@ if (currentView === "landing") {
         <div className="bg-white/[0.03] rounded-2xl p-5">
 
           <span className="text-xs text-brand-gray">
-            Credit Bracket
+            {t('set_credit_bracket')}
           </span>
 
           <div className="text-2xl font-extrabold text-brand-cyan mt-3">
@@ -2902,7 +2901,7 @@ if (currentView === "landing") {
         <div className="bg-white/[0.03] rounded-2xl p-5">
 
           <span className="text-xs text-brand-gray">
-            Default Probability
+            {t('set_default_prob')}
           </span>
 
           <div className="text-3xl font-extrabold text-yellow-500 mt-2">
@@ -2912,13 +2911,36 @@ if (currentView === "landing") {
           </div>
 
           <span className="text-[10px] text-brand-gray">
-            AI model prediction
+            {t('set_ai_pred')}
           </span>
 
         </div>
 
       </div>
 
+    </div>
+
+    {/* Language Preferences */}
+    <div className="glass-card p-6 rounded-3xl">
+      <h4 className="text-sm font-bold text-white border-b border-white/5 pb-3 mb-5">
+        {t('set_language')}
+      </h4>
+      <p className="text-xs text-brand-gray mb-4">{t('set_lang_desc')}</p>
+      <div className="flex gap-3">
+        {['en', 'ar'].map(l => (
+          <button
+            key={l}
+            onClick={() => setLang(l)}
+            className={`flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all border ${
+              lang === l
+                ? 'bg-[#0abfb8]/20 border-[#0abfb8]/50 text-[#0abfb8]'
+                : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            {l === 'en' ? 'English' : 'العربية'}
+          </button>
+        ))}
+      </div>
     </div>
 
   </div>

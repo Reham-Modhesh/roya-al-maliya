@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
 import { Music, CreditCard, Car, Home, TrendingUp, BookOpen, MoreHorizontal, ChevronRight } from 'lucide-react';
-
-const SIM_TYPES = [
-  { id: 'Entertainment', label: 'Entertainment',     icon: Music,      color: '#8b5cf6', bg: '#8b5cf615', desc: 'Budget for events & subscriptions' },
-  { id: 'Loan',          label: 'Loan',              icon: CreditCard, color: '#3b82f6', bg: '#3b82f615', desc: 'Simulate personal or business loan impact' },
-  { id: 'CarPurchase',   label: 'Car Purchase',      icon: Car,        color: '#f59e0b', bg: '#f59e0b15', desc: 'Analyze car financing & monthly payments' },
-  { id: 'HomePurchase',  label: 'Home Purchase',     icon: Home,       color: '#0abfb8', bg: '#0abfb815', desc: 'Plan your home purchase & mortgage' },
-  { id: 'Investment',    label: 'Investment',        icon: TrendingUp, color: '#10b981', bg: '#10b98115', desc: 'Project portfolio growth & returns' },
-  { id: 'Education',     label: 'Education',         icon: BookOpen,   color: '#ef4444', bg: '#ef444415', desc: 'Budget for tuition & education costs' },
-];
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function NewSimulation({
   onSelectHomePurchase,
@@ -18,7 +10,17 @@ export default function NewSimulation({
   onSelectEducation,
   onSelectEntertainment,
 }) {
+  const { t } = useLanguage();
   const [toast, setToast] = useState('');
+
+  const SIM_TYPES = [
+    { id: 'Entertainment', label: t('sim_entertainment'), icon: Music,      color: '#8b5cf6', bg: '#8b5cf615', desc: t('sim_entertainment_desc') },
+    { id: 'Loan',          label: t('sim_loan'),          icon: CreditCard, color: '#3b82f6', bg: '#3b82f615', desc: t('sim_loan_desc') },
+    { id: 'CarPurchase',   label: t('sim_car'),           icon: Car,        color: '#f59e0b', bg: '#f59e0b15', desc: t('sim_car_desc') },
+    { id: 'HomePurchase',  label: t('sim_home'),          icon: Home,       color: '#0abfb8', bg: '#0abfb815', desc: t('sim_home_desc') },
+    { id: 'Investment',    label: t('sim_investment'),    icon: TrendingUp, color: '#10b981', bg: '#10b98115', desc: t('sim_investment_desc') },
+    { id: 'Education',     label: t('sim_education'),     icon: BookOpen,   color: '#ef4444', bg: '#ef444415', desc: t('sim_education_desc') },
+  ];
 
   const HANDLERS = {
     HomePurchase:  onSelectHomePurchase,
@@ -32,7 +34,7 @@ export default function NewSimulation({
   const handleSelect = (id) => {
     const handler = HANDLERS[id];
     if (handler) { handler(); }
-    else { setToast('This simulation type is coming soon!'); setTimeout(() => setToast(''), 3000); }
+    else { setToast(t('sim_coming_soon')); setTimeout(() => setToast(''), 3000); }
   };
 
   return (
@@ -47,8 +49,8 @@ export default function NewSimulation({
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">New Simulation</h1>
-          <p className="text-white/40 text-sm mt-1">Select a simulation type to model your financial scenario</p>
+          <h1 className="text-2xl font-bold text-white">{t('sim_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('sim_subtitle')}</p>
         </div>
 
         {/* Cards grid */}
@@ -69,7 +71,7 @@ export default function NewSimulation({
               <p className="text-xs text-white/40 leading-relaxed">{desc}</p>
               {id === 'HomePurchase' && (
                 <span className="inline-block mt-3 text-[10px] font-bold uppercase tracking-wider text-[#0abfb8] bg-[#0abfb8]/10 px-2.5 py-1 rounded-full border border-[#0abfb8]/20">
-                  Available Now
+                  {t('sim_available')}
                 </span>
               )}
             </button>
@@ -80,7 +82,7 @@ export default function NewSimulation({
         <div className="mt-6">
           <button className="flex items-center gap-2 text-sm text-white/30 hover:text-white/60 transition cursor-pointer">
             <MoreHorizontal className="w-4 h-4" />
-            Other Types
+            {t('sim_other')}
           </button>
         </div>
       </div>

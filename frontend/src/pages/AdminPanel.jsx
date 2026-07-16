@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Shield, Users, Crown, User, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export default function AdminPanel({ currentUserId }) {
+  const { t } = useLanguage();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,7 +38,7 @@ export default function AdminPanel({ currentUserId }) {
     try {
       await apiService.promoteUser(currentUserId, userId, newRole);
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
-      showToast(`User role updated to ${newRole}.`);
+      showToast(`${t('adm_role_updated')} ${newRole}.`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -45,12 +47,12 @@ export default function AdminPanel({ currentUserId }) {
   };
 
   const handleDelete = async (userId, userName) => {
-    if (!window.confirm(`Delete account for "${userName}"? This cannot be undone.`)) return;
+    if (!window.confirm(`${t('adm_confirm1')} "${userName}"? ${t('adm_confirm2')}`)) return;
     setDeleting(userId);
     try {
       await apiService.deleteUser(currentUserId, userId);
       setUsers(prev => prev.filter(u => u.id !== userId));
-      showToast(`Account for "${userName}" has been deleted.`);
+      showToast(`${t('adm_deleted')} "${userName}" ${t('adm_deleted2')}`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -73,9 +75,9 @@ export default function AdminPanel({ currentUserId }) {
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Shield className="w-5 h-5 text-brand-cyan" />
-            User Management
+            {t('adm_title')}
           </h2>
-          <p className="text-xs text-brand-gray mt-1">Manage roles and access for all registered users.</p>
+          <p className="text-xs text-brand-gray mt-1">{t('adm_subtitle')}</p>
         </div>
         <button
           onClick={load}
@@ -83,16 +85,16 @@ export default function AdminPanel({ currentUserId }) {
           className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/10 text-brand-gray hover:text-white hover:bg-white/5 text-xs transition cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          {t('adm_refresh')}
         </button>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Total Users',    value: users.length,  icon: <Users className="w-4 h-4 text-brand-cyan" />,   color: 'text-white'      },
-          { label: 'Admins',         value: totalAdmins,   icon: <Crown className="w-4 h-4 text-yellow-400" />,   color: 'text-yellow-400' },
-          { label: 'Standard Users', value: totalUsers,    icon: <User className="w-4 h-4 text-brand-gray" />,    color: 'text-white'      },
+          { label: t('adm_total'),    value: users.length,  icon: <Users className="w-4 h-4 text-brand-cyan" />,   color: 'text-white'      },
+          { label: t('adm_admins'),  value: totalAdmins,   icon: <Crown className="w-4 h-4 text-yellow-400" />,   color: 'text-yellow-400' },
+          { label: t('adm_standard'),value: totalUsers,    icon: <User className="w-4 h-4 text-brand-gray" />,    color: 'text-white'      },
         ].map(({ label, value, icon, color }) => (
           <div key={label} className="glass-card p-5 rounded-2xl">
             <div className="flex items-center gap-2 mb-2">{icon}<span className="text-brand-gray text-xs">{label}</span></div>
@@ -120,7 +122,7 @@ export default function AdminPanel({ currentUserId }) {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-gray" />
         <input
           type="text"
-          placeholder="Search by name or email…"
+          placeholder={t('adm_search')}
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 bg-white/5 border border-white/8 rounded-xl text-white text-sm placeholder-brand-gray focus:outline-none focus:border-brand-cyan/50 transition"
@@ -131,19 +133,19 @@ export default function AdminPanel({ currentUserId }) {
       <div className="glass-card rounded-2xl overflow-hidden">
         {/* Header row */}
         <div className="grid grid-cols-[2fr_2fr_1fr_auto_auto] gap-0 px-5 py-3 border-b border-white/5 text-xs text-brand-gray font-medium uppercase tracking-wide">
-          <span>Name</span>
-          <span>Email</span>
-          <span>Role</span>
-          <span className="pr-4">Promote</span>
-          <span>Delete</span>
+          <span>{t('adm_col_name')}</span>
+          <span>{t('adm_col_email')}</span>
+          <span>{t('adm_col_role')}</span>
+          <span className="pr-4">{t('adm_col_promote')}</span>
+          <span>{t('adm_col_delete')}</span>
         </div>
 
         {loading ? (
           <div className="flex items-center justify-center py-12 text-brand-gray text-sm gap-2">
-            <RefreshCw className="w-4 h-4 animate-spin" /> Loading users…
+            <RefreshCw className="w-4 h-4 animate-spin" /> {t('adm_loading')}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 text-brand-gray text-sm">No users found.</div>
+          <div className="text-center py-12 text-brand-gray text-sm">{t('adm_no_users')}</div>
         ) : (
           filtered.map((u, i) => (
             <div
@@ -161,7 +163,7 @@ export default function AdminPanel({ currentUserId }) {
                 </div>
                 <div>
                   <div className="text-white text-sm font-medium">{u.name}</div>
-                  <div className="text-brand-gray text-[10px]">ID #{u.id}</div>
+                  <div className="text-brand-gray text-[10px]">{t('adm_id')}{u.id}</div>
                 </div>
               </div>
 
@@ -176,14 +178,14 @@ export default function AdminPanel({ currentUserId }) {
                     : 'bg-white/8 text-brand-gray border border-white/10'
                 }`}>
                   {u.role === 'admin' ? <Crown className="w-2.5 h-2.5" /> : <User className="w-2.5 h-2.5" />}
-                  {u.role === 'admin' ? 'Admin' : 'User'}
+                  {u.role === 'admin' ? t('adm_role_admin') : t('adm_role_user')}
                 </span>
               </div>
 
               {/* Promote / "You" */}
               <div className="pr-4">
                 {u.id === currentUserId ? (
-                  <span className="text-brand-gray text-xs italic">You</span>
+                  <span className="text-brand-gray text-xs italic">{t('adm_you')}</span>
                 ) : (
                   <button
                     onClick={() => handlePromote(u.id, u.role === 'admin' ? 'user' : 'admin')}
@@ -194,7 +196,7 @@ export default function AdminPanel({ currentUserId }) {
                         : 'border border-brand-cyan/30 text-brand-cyan hover:bg-brand-cyan/10'
                     }`}
                   >
-                    {promoting === u.id ? '…' : u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
+                    {promoting === u.id ? '…' : u.role === 'admin' ? t('adm_revoke') : t('adm_make_admin')}
                   </button>
                 )}
               </div>
@@ -210,7 +212,7 @@ export default function AdminPanel({ currentUserId }) {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-red-500/25 text-red-400 hover:bg-red-500/10 hover:border-red-500/40 transition cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3 h-3" />
-                    {deleting === u.id ? '…' : 'Delete'}
+                    {deleting === u.id ? '…' : t('adm_delete')}
                   </button>
                 )}
               </div>

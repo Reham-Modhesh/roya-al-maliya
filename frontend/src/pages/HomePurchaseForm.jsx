@@ -24,7 +24,7 @@ function LabeledField({ label, required, children }) {
 const inputCls =
   'w-full px-4 py-3 rounded-xl border border-white/10 text-sm text-white bg-white/5 focus:outline-none focus:border-[#0abfb8]/50 focus:ring-2 focus:ring-[#0abfb8]/10 transition placeholder-white/20';
 
-const selectCls = inputCls + ' appearance-none cursor-pointer [color-scheme:dark]';
+const selectCls = 'w-full px-4 py-3 rounded-xl border border-white/10 text-sm text-white bg-[#0d1e2e] focus:outline-none focus:border-[#0abfb8]/50 focus:ring-2 focus:ring-[#0abfb8]/10 transition appearance-none cursor-pointer [color-scheme:dark]';
 
 export default function HomePurchaseForm({
   userProfile, cashflow, liabilities, healthScore, creditClass, onSimulationComplete, onBack,

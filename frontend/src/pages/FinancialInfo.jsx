@@ -1,15 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ChevronDown, ChevronUp, Edit3, Check, X, DollarSign, Home, CreditCard, Calendar, ShoppingBag, Target } from 'lucide-react';
 import { apiService } from '../services/api';
-
-const SECTION_ICONS = {
-  'Monthly Income':       DollarSign,
-  'Housing & Rent':       Home,
-  'Loans & Debts':        CreditCard,
-  'Monthly Commitments':  Calendar,
-  'Monthly Expenses':     ShoppingBag,
-  'Financial Goals':      Target,
-};
+import { useLanguage } from '../i18n/LanguageContext';
 
 const CITIES      = ['Riyadh', 'Jeddah', 'Dammam', 'Mecca', 'Medina', 'Khobar', 'Tabuk', 'Abha', 'Hail', 'Najran', 'Other'];
 const EDUCATIONS  = ["High School", "Diploma", "Bachelor's", "Master's", "PhD", "Other"];
@@ -26,9 +18,8 @@ function calcAge(dob) {
   return age;
 }
 
-function Section({ title, children, defaultOpen = false }) {
+function Section({ title, icon: Icon, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
-  const Icon = SECTION_ICONS[title] || DollarSign;
   return (
     <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 overflow-hidden">
       <button onClick={() => setOpen(o => !o)}
@@ -154,7 +145,7 @@ function EditableSelectField({ label, value, options, unit = '', onSave }) {
 }
 
 // Editable date-of-birth field — auto-calculates and shows age
-function EditableDOBField({ dob, onSave }) {
+function EditableDOBField({ dob, onSave, labelText, notSetText }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft]     = useState(dob || '');
   const [saving, setSaving]   = useState(false);
@@ -169,7 +160,7 @@ function EditableDOBField({ dob, onSave }) {
 
   return (
     <div className="flex items-center justify-between py-2 border-b border-white/8 last:border-0">
-      <span className="text-xs text-white/40 font-medium">Date of Birth</span>
+      <span className="text-xs text-white/40 font-medium">{labelText}</span>
       {editing ? (
         <div className="flex items-center gap-2">
           <input type="date" value={draft} onChange={e => setDraft(e.target.value)}
@@ -189,7 +180,7 @@ function EditableDOBField({ dob, onSave }) {
           <span className="text-sm font-semibold text-white">
             {dob
               ? <>{dob} <span className="text-[#0abfb8] font-normal">({age} yrs)</span></>
-              : <span className="text-white/30 font-normal">Not set</span>}
+              : <span className="text-white/30 font-normal">{notSetText}</span>}
           </span>
           <button onClick={() => { setEditing(true); setDraft(dob || ''); }}
             className="w-6 h-6 flex items-center justify-center text-white/20 hover:text-[#0abfb8] hover:bg-[#0abfb8]/10 rounded transition cursor-pointer">
@@ -208,8 +199,18 @@ const storageKey = (suffix) => {
 };
 
 export default function FinancialInfo({ userProfile, cashflow, liabilities, transactions }) {
+  const { t } = useLanguage();
   const [profile, setProfile]       = useState(userProfile);
   const [toast, setToast]           = useState('');
+
+  const SECTION_ICONS = {
+    [t('fi_tab_income')]:      DollarSign,
+    [t('fi_tab_housing')]:     Home,
+    [t('fi_tab_loans')]:       CreditCard,
+    [t('fi_tab_commitments')]: Calendar,
+    [t('fi_tab_expenses')]:    ShoppingBag,
+    [t('fi_tab_goals')]:       Target,
+  };
 
   // Date of birth — stored in localStorage; age computed from it
   const [dob, setDob] = useState(() => {
@@ -248,11 +249,11 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
 
   const handleUpdate = async (field, newVal) => {
     const userId = localStorage.getItem('roya_user_id');
-    if (!userId) { showToast('Not logged in'); return; }
+    if (!userId) { showToast(t('fi_not_logged')); return; }
     try {
       await apiService.onboardUser(buildPayload({ [field]: newVal }));
       setProfile(p => ({ ...p, [field]: newVal }));
-      showToast('Saved successfully!');
+      showToast(t('fi_saved'));
     } catch (err) {
       showToast('Save failed: ' + err.message);
     }
@@ -266,20 +267,20 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
       // Sync calculated age to backend
       await handleUpdate('age', newAge);
     } else {
-      showToast('Date of birth saved!');
+      showToast(t('fi_dob_saved'));
     }
   };
 
   const handleHousingCostSave = async (val) => {
     localStorage.setItem(storageKey('housing_cost'), val.toString());
     setHousingCost(val);
-    showToast('Housing cost saved!');
+    showToast(t('fi_housing_saved'));
   };
 
   const expenseByCategory = useMemo(() => {
     const map = {};
-    transactions.filter(t => t.type === 'Expense').forEach(t => {
-      map[t.category] = (map[t.category] || 0) + Number(t.amount);
+    transactions.filter(tx => tx.type === 'Expense').forEach(tx => {
+      map[tx.category] = (map[tx.category] || 0) + Number(tx.amount);
     });
     return map;
   }, [transactions]);
@@ -297,33 +298,33 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
 
       <div className="max-w-3xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">Financial Information</h1>
-          <p className="text-white/40 text-sm mt-1">Your stored financial profile — tap the edit icon on any field to update</p>
+          <h1 className="text-2xl font-bold text-white">{t('fi_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('fi_subtitle')}</p>
         </div>
 
         <div className="space-y-3">
           {/* Monthly Income */}
-          <Section title="Monthly Income" defaultOpen>
-            <EditableField label="Annual Income" value={annualIncome}
+          <Section title={t('fi_tab_income')} icon={SECTION_ICONS[t('fi_tab_income')] || DollarSign} defaultOpen>
+            <EditableField label={t('fi_annual_income')} value={annualIncome}
               onSave={v => handleUpdate('income', v)} />
-            <Field label="Monthly Gross Income"         value={Math.round(monthlyIncome)} />
-            <Field label="Monthly Net (after expenses)" value={Math.round(cashflow.net || 0)} />
-            <EditableDOBField dob={dob} onSave={handleDOBSave} />
-            <Field label="Age (calculated)" value={computedAge} unit="" suffix=" yrs" />
-            <EditableSelectField label="Education Level" value={profile.education || "Bachelor's"}
+            <Field label={t('fi_monthly_gross')}         value={Math.round(monthlyIncome)} />
+            <Field label={t('fi_monthly_net')} value={Math.round(cashflow.net || 0)} />
+            <EditableDOBField dob={dob} onSave={handleDOBSave} labelText={t('fi_dob')} notSetText={t('fi_dob_not_set')} />
+            <Field label={t('fi_age')} value={computedAge} unit="" suffix=" yrs" />
+            <EditableSelectField label={t('fi_education')} value={profile.education || "Bachelor's"}
               options={EDUCATIONS} unit=""
               onSave={v => handleUpdate('education', v)} />
           </Section>
 
           {/* Housing & Rent */}
-          <Section title="Housing & Rent">
-            <EditableSelectField label="City" value={profile.city || 'Riyadh'}
+          <Section title={t('fi_tab_housing')} icon={SECTION_ICONS[t('fi_tab_housing')] || Home}>
+            <EditableSelectField label={t('fi_city')} value={profile.city || 'Riyadh'}
               options={CITIES} unit=""
               onSave={v => handleUpdate('city', v)} />
-            <EditableField label="Monthly Housing Cost (Rent / Mortgage)"
+            <EditableField label={t('fi_housing')}
               value={housingCost || Math.round(monthlyIncome * 0.25)}
               onSave={handleHousingCostSave} />
-            <Field label="Housing as % of Income"
+            <Field label={t('fi_housing_pct')}
               value={monthlyIncome > 0
                 ? (((housingCost || monthlyIncome * 0.25) / monthlyIncome) * 100).toFixed(1)
                 : '0.0'}
@@ -331,43 +332,43 @@ export default function FinancialInfo({ userProfile, cashflow, liabilities, tran
           </Section>
 
           {/* Loans & Debts */}
-          <Section title="Loans & Debts">
-            <EditableField label="Total Outstanding Debt" value={totalDebt}
+          <Section title={t('fi_tab_loans')} icon={SECTION_ICONS[t('fi_tab_loans')] || CreditCard}>
+            <EditableField label={t('fi_total_debt')} value={totalDebt}
               onSave={v => handleUpdate('debt', v)} />
-            <EditableField label="Monthly Debt Payments"
+            <EditableField label={t('fi_monthly_debt')}
               value={Math.round(liabilities.monthlyPayment || 0)}
               onSave={v => handleUpdate('monthlyDebtPayments', v)} />
-            <Field label="Debt-to-Income Ratio"
+            <Field label={t('fi_dti')}
               value={monthlyIncome > 0 ? ((liabilities.monthlyPayment / monthlyIncome) * 100).toFixed(1) : '0.0'}
               unit="" suffix="%" />
           </Section>
 
           {/* Monthly Commitments */}
-          <Section title="Monthly Commitments">
-            <Field label="Monthly Debt Payments"       value={Math.round(liabilities.monthlyPayment || 0)} />
-            <Field label="Monthly Housing Cost"         value={housingCost || Math.round(monthlyIncome * 0.25)} />
-            <Field label="Total Monthly Commitments"    value={Math.round(totalMonthlyCommitments)} />
-            <Field label="Commitments as % of Income"
+          <Section title={t('fi_tab_commitments')} icon={SECTION_ICONS[t('fi_tab_commitments')] || Calendar}>
+            <Field label={t('fi_monthly_debt')}       value={Math.round(liabilities.monthlyPayment || 0)} />
+            <Field label={t('fi_housing')}             value={housingCost || Math.round(monthlyIncome * 0.25)} />
+            <Field label={t('fi_monthly_commit')}      value={Math.round(totalMonthlyCommitments)} />
+            <Field label={t('fi_commit_pct')}
               value={monthlyIncome > 0 ? ((totalMonthlyCommitments / monthlyIncome) * 100).toFixed(1) : '0.0'}
               unit="" suffix="%" />
           </Section>
 
           {/* Monthly Expenses */}
-          <Section title="Monthly Expenses">
+          <Section title={t('fi_tab_expenses')} icon={SECTION_ICONS[t('fi_tab_expenses')] || ShoppingBag}>
             {topExpenses.length > 0 ? topExpenses.map(([cat, amt]) => (
               <Field key={cat} label={cat} value={Math.round(amt)} />
             )) : (
-              <p className="text-xs text-white/30 py-2">No expense data yet. Use the Smart Expense Tracker on the Overview page.</p>
+              <p className="text-xs text-white/30 py-2">{t('fi_no_expense')}</p>
             )}
-            {monthlyExpenses > 0 && <Field label="Total Monthly Expenses" value={Math.round(monthlyExpenses)} />}
+            {monthlyExpenses > 0 && <Field label={t('fi_total_expenses')} value={Math.round(monthlyExpenses)} />}
           </Section>
 
           {/* Financial Goals */}
-          <Section title="Financial Goals">
-            <EditableField label="Current Savings"    value={savings}
+          <Section title={t('fi_tab_goals')} icon={SECTION_ICONS[t('fi_tab_goals')] || Target}>
+            <EditableField label={t('fi_savings')}    value={savings}
               onSave={v => handleUpdate('savings', v)} />
-            <Field label="6-month savings goal"       value={Math.round(Math.max(0, cashflow.net || 0) * 6)} />
-            <Field label="Emergency fund target (3mo)" value={Math.round(monthlyIncome * 3)} />
+            <Field label={t('fi_savings_goal')}       value={Math.round(Math.max(0, cashflow.net || 0) * 6)} />
+            <Field label={t('fi_emergency')} value={Math.round(monthlyIncome * 3)} />
           </Section>
         </div>
       </div>

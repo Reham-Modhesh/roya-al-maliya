@@ -1,5 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, TrendingUp, Shield, DollarSign, BookOpen } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 // ── Rule-based recommendation engine ──────────────────────────────────────────
 function buildRecommendations(healthScore, creditClass, cashflow, liabilities, userProfile) {
@@ -124,14 +125,15 @@ const PRIORITY_STYLE = {
 };
 
 export default function Recommendations({ userProfile, healthScore, creditClass, cashflow, liabilities }) {
+  const { t } = useLanguage();
   const recs = buildRecommendations(healthScore, creditClass, cashflow, liabilities, userProfile);
 
   return (
     <div className="flex-1 bg-[#07111d] p-8">
       <div className="max-w-5xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-white">Smart Recommendations</h1>
-          <p className="text-white/40 text-sm mt-1">AI-powered insights based on your financial profile</p>
+          <h1 className="text-2xl font-bold text-white">{t('rec_title')}</h1>
+          <p className="text-white/40 text-sm mt-1">{t('rec_subtitle')}</p>
         </div>
 
         <div className="grid grid-cols-5 gap-8 items-start">
@@ -140,10 +142,10 @@ export default function Recommendations({ userProfile, healthScore, creditClass,
             <div className="w-40 h-48 mb-4">
               <RobotIllustration />
             </div>
-            <p className="text-center text-sm font-semibold text-white">Your AI Financial Advisor</p>
-            <p className="text-center text-xs text-white/40 mt-1">Personalized guidance for your situation</p>
+            <p className="text-center text-sm font-semibold text-white">{t('rec_advisor')}</p>
+            <p className="text-center text-xs text-white/40 mt-1">{t('rec_personalized')}</p>
             <div className="mt-4 px-4 py-2 rounded-full bg-[#0abfb8]/15 border border-[#0abfb8]/25 text-xs font-bold text-[#0abfb8]">
-              Health Score: {healthScore}/100
+              {t('rec_health_label')} {healthScore}/100
             </div>
           </div>
 

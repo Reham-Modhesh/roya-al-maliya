@@ -4,6 +4,7 @@ import {
   PieChart, Pie, Cell,
 } from 'recharts';
 import { ChevronDown, TrendingUp, Sparkles, AlertCircle, CheckCircle2, BrainCircuit } from 'lucide-react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
 const PIE_COLORS = ['#0abfb8', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
@@ -47,7 +48,7 @@ function ChartTooltip({ active, payload, label }) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 export default function Overview({
-  userProfile,
+    userProfile,
   healthScore,
   defaultProbability,
   creditClass,
@@ -63,6 +64,7 @@ export default function Overview({
   handleAddExpense,
   setActiveModal,
 }) {
+  const { t } = useLanguage();
   const monthlyIncome   = cashflow.income    || 0;
   const monthlyExpenses = cashflow.expenses  || 0;
   const monthlySavings  = monthlyIncome - monthlyExpenses;
@@ -127,8 +129,8 @@ export default function Overview({
       {/* ── Page header ─────────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[#0abfb8] text-sm font-medium">Welcome, {userProfile.name || 'User'}</p>
-          <h1 className="text-2xl font-bold text-white leading-tight">Overview</h1>
+          <p className="text-[#0abfb8] text-sm font-medium">{t('ov_welcome')} {userProfile.name || 'User'}</p>
+          <h1 className="text-2xl font-bold text-white leading-tight">{t('ov_title')}</h1>
         </div>
       </div>
 
@@ -141,7 +143,7 @@ export default function Overview({
             <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 border border-[#0abfb8]/20 flex items-center justify-center">
               <TrendingUp size={15} className="text-[#0abfb8]" />
             </div>
-            <span className="text-sm font-semibold text-white/70">Total Income</span>
+            <span className="text-sm font-semibold text-white/70">{t('ov_total_income')}</span>
           </div>
           <div className="flex items-end gap-2">
             <span className="text-[22px] font-bold text-white leading-none">
@@ -157,7 +159,7 @@ export default function Overview({
             <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 border border-[#0abfb8]/20 flex items-center justify-center">
               <span className="text-[#0abfb8] font-bold text-[10px]">SAR</span>
             </div>
-            <span className="text-sm font-semibold text-white/70">Savings Rate</span>
+            <span className="text-sm font-semibold text-white/70">{t('ov_savings_rate')}</span>
           </div>
           <div className="flex items-end gap-2">
             <span className="text-[22px] font-bold text-white leading-none">
@@ -175,7 +177,7 @@ export default function Overview({
             <div className="w-8 h-8 rounded-lg bg-[#0abfb8]/15 border border-[#0abfb8]/20 flex items-center justify-center text-sm">
               🏅
             </div>
-            <span className="text-sm font-semibold text-white/70">Financial Health</span>
+            <span className="text-sm font-semibold text-white/70">{t('ov_fin_health')}</span>
           </div>
           <div className="flex items-end gap-2">
             <span className="text-[22px] font-bold text-white leading-none">{healthScore}/100</span>
@@ -191,13 +193,13 @@ export default function Overview({
 
         {/* Chart card */}
         <div className="col-span-2 bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
-          <h2 className="font-semibold text-white text-sm mb-0.5">Financial Forecasts</h2>
-          <p className="text-xs text-white/40 mb-3">Project financial performance based on your current profile</p>
+          <h2 className="font-semibold text-white text-sm mb-0.5">{t('ov_fin_forecasts')}</h2>
+          <p className="text-xs text-white/40 mb-3">{t('ov_forecasts_sub')}</p>
 
           <div className="flex items-center gap-4 mb-3 text-[11px] text-white/50">
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-400" />Income forecasts</span>
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-400" />Expenses forecasts</span>
-            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-400" />Saving forecasts</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-400" />{t('ov_income_f')}</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-green-400" />{t('ov_expenses_f')}</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-orange-400" />{t('ov_savings_f')}</span>
           </div>
 
           <ResponsiveContainer width="100%" height={170}>
@@ -217,7 +219,7 @@ export default function Overview({
           {/* AI Insight banner */}
           <div className="mt-4 bg-[#0abfb8]/10 border border-[#0abfb8]/20 text-white rounded-xl px-4 py-3 flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-semibold text-[#0abfb8] mb-0.5">AI insight</p>
+              <p className="text-[11px] font-semibold text-[#0abfb8] mb-0.5">{t('ov_ai_insight')}</p>
               <p className="text-xs text-white/70 leading-relaxed">{aiInsight}</p>
             </div>
             <div className="w-7 h-7 rounded-full bg-[#0abfb8]/20 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -231,41 +233,41 @@ export default function Overview({
 
           {/* Financial Score */}
           <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4 flex flex-col items-center">
-            <p className="text-xs font-semibold text-white/60 mb-1 self-start">Financial Score</p>
+            <p className="text-xs font-semibold text-white/60 mb-1 self-start">{t('ov_fin_score')}</p>
             <ScoreGauge score={healthScore} />
           </div>
 
           {/* Risk Level */}
           <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4">
-            <p className="text-xs font-semibold text-white/60 mb-2">Risk Level</p>
+            <p className="text-xs font-semibold text-white/60 mb-2">{t('ov_risk_level')}</p>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold ${riskBg}`}>
               <AlertCircle size={13} />
               {riskLevel}
             </div>
             <p className="text-[10px] text-white/40 mt-1.5">
-              {riskLevel === 'Low' ? 'You are in a safe zone'
-                : riskLevel === 'Medium' ? 'Moderate risk exposure'
-                : 'High risk — take action'}
+              {riskLevel === 'Low' ? t('ov_risk_safe')
+                : riskLevel === 'Medium' ? t('ov_risk_moderate')
+                : t('ov_risk_high_msg')}
             </p>
           </div>
 
           {/* Expected Saving */}
           <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4">
-            <p className="text-xs font-semibold text-white/60 mb-1">Expected Saving</p>
+            <p className="text-xs font-semibold text-white/60 mb-1">{t('ov_expected_saving')}</p>
             <p className="text-[18px] font-bold text-white leading-tight">
               {expectedSaving12m.toLocaleString()} SAR
             </p>
-            <p className="text-[10px] text-white/40 mt-0.5">In next 12 months</p>
+            <p className="text-[10px] text-white/40 mt-0.5">{t('ov_next_12m')}</p>
           </div>
 
           {/* Debt Ratio */}
           <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-4">
-            <p className="text-xs font-semibold text-white/60 mb-1">Debt Ratio</p>
+            <p className="text-xs font-semibold text-white/60 mb-1">{t('ov_debt_ratio')}</p>
             <p className="text-2xl font-bold text-white leading-tight">{debtRatio}%</p>
             <p className={`text-[10px] font-semibold mt-0.5 ${
               debtRatio < 30 ? 'text-green-400' : debtRatio < 50 ? 'text-yellow-400' : 'text-red-400'
             }`}>
-              {debtRatio < 30 ? 'Good' : debtRatio < 50 ? 'Moderate' : 'High'}
+              {debtRatio < 30 ? t('ov_ratio_good') : debtRatio < 50 ? t('ov_ratio_mod') : t('ov_ratio_high')}
             </p>
           </div>
         </div>
@@ -277,10 +279,10 @@ export default function Overview({
         {/* Spending Trend */}
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-white text-sm">Spending Trend</h2>
+            <h2 className="font-semibold text-white text-sm">{t('ov_spending_trend')}</h2>
             <div className="flex items-center gap-3 text-[11px] text-white/50">
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-400" />Income</span>
-              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-400" />Expenses</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-400" />{t('ov_income_lbl')}</span>
+              <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-400" />{t('ov_expenses_lbl')}</span>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={155}>
@@ -299,7 +301,7 @@ export default function Overview({
 
         {/* Spending Categories */}
         <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
-          <h2 className="font-semibold text-white text-sm mb-3">Spending Categories</h2>
+          <h2 className="font-semibold text-white text-sm mb-3">{t('ov_spending_cats')}</h2>
           {totalSpending > 0 ? (
             <div className="flex items-center gap-4">
               {/* Donut */}
@@ -333,13 +335,13 @@ export default function Overview({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center h-32 text-center">
-              <p className="text-white/40 text-sm">No expense data yet</p>
-              <p className="text-white/25 text-xs mt-1">Add expenses to see breakdown</p>
+              <p className="text-white/40 text-sm">{t('ov_no_expense')}</p>
+              <p className="text-white/25 text-xs mt-1">{t('ov_add_expense_hint')}</p>
               <button
                 onClick={() => setActiveModal?.('expense')}
                 className="mt-3 px-4 py-1.5 bg-[#0abfb8]/15 text-[#0abfb8] border border-[#0abfb8]/30 rounded-lg text-xs font-medium hover:bg-[#0abfb8]/25 transition"
               >
-                + Add Expense
+                {t('ov_add_expense_btn')}
               </button>
             </div>
           )}
@@ -350,8 +352,8 @@ export default function Overview({
       <div className="bg-[#0d1e2e] rounded-2xl border border-white/10 shadow-sm p-5">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Smart Expense Tracker</h2>
-            <p className="text-xs text-white/40 mt-0.5">Describe an expense — AI will categorize it automatically</p>
+            <h2 className="text-sm font-semibold text-white">{t('ov_smart_tracker')}</h2>
+            <p className="text-xs text-white/40 mt-0.5">{t('ov_smart_sub')}</p>
           </div>
           <BrainCircuit size={16} className="text-[#0abfb8]" />
         </div>
@@ -360,7 +362,7 @@ export default function Overview({
             type="text"
             value={expenseText}
             onChange={e => setExpenseText(e.target.value)}
-            placeholder="e.g. Paid 250 SAR for restaurant dinner"
+            placeholder={t('ov_expense_ph')}
             className="flex-1 px-4 py-2.5 border border-white/10 rounded-xl text-sm text-white placeholder-white/25 focus:outline-none focus:border-[#0abfb8]/50 bg-white/5 transition"
           />
           <button
@@ -369,15 +371,15 @@ export default function Overview({
             className="px-4 py-2.5 bg-[#0abfb8] text-[#07111d] text-sm font-semibold rounded-xl hover:bg-[#08aaa4] transition disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
           >
             {expenseLoading
-              ? <><span className="w-3.5 h-3.5 border-2 border-[#07111d]/30 border-t-[#07111d] rounded-full animate-spin" /> Analyzing...</>
-              : 'Analyze & Add'}
+              ? <><span className="w-3.5 h-3.5 border-2 border-[#07111d]/30 border-t-[#07111d] rounded-full animate-spin" /> {t('ov_analyzing')}</>
+              : t('ov_analyze_add')}
           </button>
         </form>
         {expenseResult && (
           <div className="mt-3 flex items-center gap-2.5 text-xs bg-[#0abfb8]/10 border border-[#0abfb8]/20 rounded-xl px-4 py-2.5">
             <CheckCircle2 size={13} className="text-[#0abfb8] flex-shrink-0" />
             <span className="text-[#0abfb8]">
-              Categorized as <strong>{expenseResult.category}</strong> ({Math.round(Number(expenseResult.confidence) * 100)}% confidence)
+              {t('ov_categorized')} <strong>{expenseResult.category}</strong> ({Math.round(Number(expenseResult.confidence) * 100)}% {t('ov_confidence')})
             </span>
           </div>
         )}
