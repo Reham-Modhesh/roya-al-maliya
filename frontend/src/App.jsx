@@ -9,6 +9,7 @@ import HomePurchaseForm from "./pages/HomePurchaseForm";
 import LoanForm from "./pages/LoanForm";
 import CarPurchaseForm from "./pages/CarPurchaseForm";
 import InvestmentForm from "./pages/InvestmentForm";
+import InvestmentResults from "./pages/InvestmentResults";
 import EducationForm from "./pages/EducationForm";
 import EntertainmentForm from "./pages/EntertainmentForm";
 import SimulationResults from "./pages/SimulationResults";
@@ -154,6 +155,8 @@ const [loanLoading, setLoanLoading] = useState(false);
 const [investmentResult, setInvestmentResult] = useState(null);
 const [investmentLoading, setInvestmentLoading] = useState(false);
 const [investmentError, setInvestmentError] = useState('');
+const [invResultData, setInvResultData] = useState(null);
+const [invResultFormData, setInvResultFormData] = useState(null);
 
   // Health Score: circular progress gauge score (0-100 state variable)
   const [healthScore, setHealthScore] = useState(0);
@@ -1716,7 +1719,7 @@ if (currentView === "landing") {
             { name: 'FinancialInfo',    label: t('nav_financial_info'),  icon: BarChart2  },
           ].map(({ name, label, icon: Icon }) => {
             // Highlight NewSim during the simulation sub-flow
-            const SIM_SUB = ['SimForm','LoanForm','CarForm','InvForm','EduForm','EntertainForm','SimResults','ScenarioComparison'];
+            const SIM_SUB = ['SimForm','LoanForm','CarForm','InvForm','EduForm','EntertainForm','SimResults','ScenarioComparison','InvResults'];
             const isActive = activeTab === name || (name === 'NewSim' && SIM_SUB.includes(activeTab));
             return (
               <button
@@ -1867,6 +1870,13 @@ if (currentView === "landing") {
             onBack={() => setActiveTab('NewSim')}
           />
         )}
+        {activeTab === 'InvResults' && (
+          <InvestmentResults
+            invResult={invResultData}
+            invFormData={invResultFormData}
+            onBack={() => setActiveTab('PrevSim')}
+          />
+        )}
         {activeTab === 'EduForm' && (
           <EducationForm
             userProfile={userProfile} cashflow={cashflow} liabilities={liabilities}
@@ -1927,8 +1937,9 @@ if (currentView === "landing") {
             simHistory={simulationHistory}
             onShowResult={(item) => {
               if (item.type === 'Investment') {
-                setInvestmentResult(item.result?.result ?? item.result);
-                setActiveTab('Invest');
+                setInvResultData(item.result?.result ?? item.result);
+                setInvResultFormData(item.formData);
+                setActiveTab('InvResults');
               } else {
                 setHomePurchaseResult(item.result);
                 setHomePurchaseFormData(item.formData);
