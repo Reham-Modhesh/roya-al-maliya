@@ -664,7 +664,7 @@ async def admin_promote_user(request: PromoteUserRequest, requesting_user_id: in
         db.close()
 
 
-@app.delete("/api/admin/users/{target_user_id}")
+@app.delete("/api/admin/delete-user/{target_user_id}")
 async def admin_delete_user(target_user_id: int, requesting_user_id: int):
     db = SessionLocal()
     try:
@@ -676,6 +676,9 @@ async def admin_delete_user(target_user_id: int, requesting_user_id: int):
         target = db.query(UserProfile).filter(UserProfile.id == target_user_id).first()
         if not target:
             raise HTTPException(status_code=404, detail="User not found.")
+        # Delete related records first to avoid FK constraint errors
+        db.query(Simulation).filter(Simulation.user_id == target_user_id).delete()
+        db.query(Expense).filter(Expense.user_id == target_user_id).delete()
         db.delete(target)
         db.commit()
         return {"status": "ok", "deleted_user_id": target_user_id}

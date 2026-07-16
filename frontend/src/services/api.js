@@ -78,7 +78,7 @@ export const apiService = {
 
   deleteUser: async (adminUserId, targetUserId) => {
     try {
-      const response = await apiClient.delete(`/api/admin/users/${targetUserId}`, {
+      const response = await apiClient.delete(`/api/admin/delete-user/${targetUserId}`, {
         params: { requesting_user_id: adminUserId },
       });
       return response.data;
