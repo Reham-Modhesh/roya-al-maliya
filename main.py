@@ -5,6 +5,8 @@ import joblib
 import pandas as pd
 import asyncio
 
+from database import engine, SessionLocal
+from models import Base, UserProfile, Expense
 from investment_suitability_engine import InvestmentSuitabilityEngine
 from contextlib import asynccontextmanager
 from typing import Dict, Any, List
@@ -25,6 +27,7 @@ from scenario_comparison_engine import (
     ScenarioComparisonEngine,
 )
 
+Base.metadata.create_all(bind=engine)
 
 # ==============================================================
 # GLOBAL MODELS / SERVICES
@@ -282,6 +285,8 @@ async def lifespan(app: FastAPI):
 # FASTAPI APPLICATION
 # ==============================================================
 
+
+
 app = FastAPI(
     title="Ro'ya Al-Maliya API Server",
 
@@ -319,6 +324,8 @@ class ExpenseCategorizationRequest(BaseModel):
     description: str = Field(..., min_length=1)
 
 class OnboardUserRequest(BaseModel):
+    name: str = Field(..., min_length=1)
+
     age: int = Field(..., ge=18, le=100)
 
     annual_income: float = Field(..., ge=0)
@@ -328,6 +335,22 @@ class OnboardUserRequest(BaseModel):
     education_level: str
 
     location: str
+
+    current_savings: float = Field(
+       default=0,
+       ge=0,
+)
+
+    monthly_debt_payments: float = Field(
+       default=0,
+        ge=0,
+)
+
+    credit_score: int = Field(
+       default=650,
+       ge=300,
+       le=850,
+)
 
 class InvestmentRequest(BaseModel):
     monthly_income: float = Field(..., gt=0)
@@ -431,7 +454,12 @@ class LoanScenarioRequest(BaseModel):
         le=10,
     )
 
+class SaveExpenseRequest(BaseModel):
+    user_id: int = Field(..., gt=0)
 
+    description: str = Field(..., min_length=1)
+
+    amount: float = Field(..., gt=0)
 # ==============================================================
 # BASIC ENDPOINTS
 # ==============================================================
@@ -790,15 +818,92 @@ def process_onboard_user(request: OnboardUserRequest):
 
 @app.post(
     "/api/onboard-user",
-    response_model=OnboardUserResponse,
+    
 )
 async def onboard_user(request: OnboardUserRequest):
 
     try:
-        return await asyncio.to_thread(
+        # ------------------------------------------------------
+        # 1. Run existing ML + Socio-Economic onboarding logic
+        # ------------------------------------------------------
+
+        result = await asyncio.to_thread(
             process_onboard_user,
             request,
         )
+
+        # ------------------------------------------------------
+        # 2. Save User Profile + ML Results to Database
+        # ------------------------------------------------------
+
+        db = SessionLocal()
+
+        try:
+            user_profile = UserProfile(
+
+                name=request.name,
+
+                age=request.age,
+
+                annual_income=request.annual_income,
+
+                total_debt=request.total_debt,
+
+                education_level=request.education_level,
+
+                location=request.location,
+
+                financial_health_score=(
+                    result.financial_health_score
+                ),
+
+                default_probability=(
+                    result.default_probability
+                ),
+
+                credit_bracket=(
+                    result.credit_bracket
+                ),
+
+                current_savings=request.current_savings,
+
+                monthly_debt_payments=(
+                            request.monthly_debt_payments
+         ),
+
+                credit_score=request.credit_score,
+            )
+
+            db.add(user_profile)
+
+            db.commit()
+
+            db.refresh(user_profile)
+
+            saved_user_id = user_profile.id
+
+            print(
+                "[DATABASE] User profile saved successfully. "
+                f"ID: {user_profile.id}"
+            )
+
+        except Exception:
+            db.rollback()
+            raise
+
+        finally:
+            db.close()
+
+        # ------------------------------------------------------
+        # 3. Return the same response expected by Frontend
+        # ------------------------------------------------------
+        response_data = result.model_dump()
+        response_data["user_id"] = saved_user_id
+
+        return response_data
+        
+    
+    
 
     except HTTPException:
         raise
@@ -806,10 +911,114 @@ async def onboard_user(request: OnboardUserRequest):
     except Exception as error:
         raise HTTPException(
             status_code=500,
-
             detail=f"User onboarding failed: {error}",
         )
 
+@app.get("/api/users")
+async def get_users():
+
+    db = SessionLocal()
+
+    try:
+        users = db.query(UserProfile).order_by(
+            UserProfile.id.desc()
+        ).all()
+
+        return {
+            "status": "success",
+            "count": len(users),
+            "users": [
+                {
+                    "id": user.id,
+                    "name": user.name,
+                    "age": user.age,
+                    "annual_income": user.annual_income,
+                    "total_debt": user.total_debt,
+                    "education_level": user.education_level,
+                    "location": user.location,
+                    "financial_health_score": user.financial_health_score,
+                    "default_probability": user.default_probability,
+                    "credit_bracket": user.credit_bracket,
+                    "current_savings": user.current_savings,
+
+                    "monthly_debt_payments":
+                            user.monthly_debt_payments,
+
+                    "credit_score": user.credit_score,
+                    "created_at": (
+                        user.created_at.isoformat()
+                        if user.created_at
+                        else None
+                    ),
+                    
+                }
+                for user in users
+            ],
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to retrieve users: {error}",
+        )
+
+    finally:
+        db.close()        
+
+
+@app.get("/api/users/{user_id}")
+async def get_user(user_id: int):
+
+    db = SessionLocal()
+
+    try:
+        user = (
+            db.query(UserProfile)
+            .filter(UserProfile.id == user_id)
+            .first()
+        )
+
+        if user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        return {
+            "status": "success",
+            "user": {
+                "id": user.id,
+                "name": user.name,
+                "age": user.age,
+                "annual_income": user.annual_income,
+                "total_debt": user.total_debt,
+                "education_level": user.education_level,
+                "location": user.location,
+                "financial_health_score": user.financial_health_score,
+                "default_probability": user.default_probability,
+                "credit_bracket": user.credit_bracket,
+                "current_savings": user.current_savings,
+                "monthly_debt_payments": user.monthly_debt_payments,
+                "credit_score": user.credit_score,
+                "created_at": (
+                    user.created_at.isoformat()
+                    if user.created_at
+                    else None
+                ),
+            },
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to retrieve user: {error}",
+        )
+
+    finally:
+        db.close()
 
 # ==============================================================
 # SCENARIO COMPARISON LOGIC
@@ -927,7 +1136,7 @@ async def compare_loan_scenarios(
             detail=f"Scenario comparison failed: {error}",
         )
     
-    # ==============================================================
+# ==============================================================
 # EXPENSE CATEGORIZATION
 # ==============================================================
 
@@ -935,7 +1144,6 @@ def process_expense_categorization(
     request: ExpenseCategorizationRequest,
 ):
     expense_model = models.get("expense_classifier")
-    investment_engine = InvestmentSuitabilityEngine()
 
     if expense_model is None:
         raise HTTPException(
@@ -984,9 +1192,153 @@ async def categorize_expense(
             status_code=500,
             detail=f"Expense categorization failed: {error}",
         )
+    
+@app.post("/api/expenses")
+async def save_expense(
+    request: SaveExpenseRequest,
+):
+    db = SessionLocal()
+
+    try:
+        # Make sure the user exists
+        user = (
+            db.query(UserProfile)
+            .filter(UserProfile.id == request.user_id)
+            .first()
+        )
+
+        if user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        # Run Expense Categorization Model
+        categorization = await asyncio.to_thread(
+            process_expense_categorization,
+            ExpenseCategorizationRequest(
+                description=request.description,
+            ),
+        )
+
+        # Create expense record
+        expense = Expense(
+            user_id=request.user_id,
+            description=request.description,
+            amount=request.amount,
+            category=categorization["category"],
+            confidence=categorization["confidence"],
+        )
+
+        db.add(expense)
+        db.commit()
+        db.refresh(expense)
+
+        return {
+            "status": "success",
+            "message": "Expense categorized and saved successfully.",
+            "expense": {
+                "id": expense.id,
+                "user_id": expense.user_id,
+                "description": expense.description,
+                "amount": expense.amount,
+                "category": expense.category,
+                "confidence": expense.confidence,
+                "created_at": (
+                    expense.created_at.isoformat()
+                    if expense.created_at
+                    else None
+                ),
+            },
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception as error:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to save expense: {error}",
+        )
+
+    finally:
+        db.close()
+
+@app.get("/api/users/{user_id}/expenses")
+async def get_user_expenses(user_id: int):
+
+    db = SessionLocal()
+
+    try:
+        # Make sure the user exists
+        user = (
+            db.query(UserProfile)
+            .filter(UserProfile.id == user_id)
+            .first()
+        )
+
+        if user is None:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
+
+        expenses = (
+            db.query(Expense)
+            .filter(Expense.user_id == user_id)
+            .order_by(Expense.created_at.desc())
+            .all()
+        )
+
+        total_expenses = sum(
+            expense.amount for expense in expenses
+        )
+
+        return {
+            "status": "success",
+            "user_id": user_id,
+            "count": len(expenses),
+            "total_expenses": round(total_expenses, 2),
+            "expenses": [
+                {
+                    "id": expense.id,
+                    "description": expense.description,
+                    "amount": expense.amount,
+                    "category": expense.category,
+                    "confidence": expense.confidence,
+                    "created_at": (
+                        expense.created_at.isoformat()
+                        if expense.created_at
+                        else None
+                    ),
+                }
+                for expense in expenses
+            ],
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to retrieve expenses: {error}",
+        )
+
+    finally:
+        db.close()
+
+# ==============================================================
+# INVESTMENT SUITABILITY
+# ==============================================================
 
 @app.post("/api/analyze-investment")
-async def analyze_investment(request: InvestmentRequest):
+async def analyze_investment(
+    request: InvestmentRequest,
+):
     try:
         profile = request.model_dump()
 
@@ -997,7 +1349,10 @@ async def analyze_investment(request: InvestmentRequest):
 
         return {
             "status": "success",
-            "message": "Investment suitability analysis completed successfully.",
+            "message": (
+                "Investment suitability analysis "
+                "completed successfully."
+            ),
             "result": result,
         }
 

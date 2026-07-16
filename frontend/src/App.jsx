@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import LandingPage from "./pages/LandingPage";
 import { 
   Home, 
   PieChart, 
@@ -25,32 +26,51 @@ import { apiService } from './services/api';
 function App() {
   // --- CORE VIEW STATE ---
   // 'onboarding' (View 1) or 'dashboard' (View 2)
-  const [currentView, setCurrentView] = useState('onboarding');
+  const [authLoading, setAuthLoading] = useState(true);
+  const [currentView, setCurrentView] = useState('landing');
   const [onboardLoading, setOnboardLoading] = useState(false);
   const [backendOnline, setBackendOnline] = useState(null);
   const [isLiveMode, setIsLiveMode] = useState(false);
 
   // Active navigation tab on the dashboard
-  const [activeTab, setActiveTab] = useState('Home');
+const [activeTab, setActiveTab] = useState(() => {
+  return localStorage.getItem('roya_active_tab') || 'Home';
+});
 
   // --- FINANCIAL PROFILE STATE VARIABLES (USER PROFILE) ---
   const [userProfile, setUserProfile] = useState({
-    name: 'Sarah',
-    age: 28,
-    income: 144000, // Annual Salary in SAR
-    debt: 60000, // Current Total Debt in SAR
-    education: "Bachelor's",
-    city: 'Riyadh',
+     name: '',
+
+    age: '',
+
+    income: '',
+
+    debt: '',
+
+    savings: '',
+
+    monthlyDebtPayments: '',
+
+    creditScore: '',
+
+    education: "",
+
+    city: '',
   });
 
   // Onboarding form state
   const [formData, setFormData] = useState({
     name: '',
-    age: '28',
-    income: '120000',
-    debt: '60000',
-    education: "Bachelor's",
-    city: 'Riyadh',
+    age: '',
+    income: '',
+    debt: '',
+    education: "",
+    city: '',
+    savings: '',
+
+    monthlyDebtPayments: '',
+
+    creditScore: '',
   });
 
   // --- CORE DASHBOARD STATS (STATE VARIABLES POPULATED BY AI BACKEND) ---
@@ -59,16 +79,16 @@ function App() {
 
   // Cashflow: state variables
   const [cashflow, setCashflow] = useState({
-    income: 10000, // monthly income (SAR)
-    expenses: 7200, // monthly expenses (SAR)
-    net: 2800,
+    income: '', // monthly income (SAR)
+    expenses: '', // monthly expenses (SAR)
+    net: '',
   });
 
   const [loanForm, setLoanForm] = useState({
-  amounts: "50000,75000,100000",
-  durations: "36,48,60",
-  interestRate: 5,
-  purpose: "general",
+  amounts: "",
+  durations: "",
+  interestRate: "",
+  purpose: "",
 });
 
 const [loanComparison, setLoanComparison] = useState(null);
@@ -80,31 +100,28 @@ const [investmentLoading, setInvestmentLoading] = useState(false);
 const [investmentError, setInvestmentError] = useState('');
 
   // Health Score: circular progress gauge score (0-100 state variable)
-  const [healthScore, setHealthScore] = useState(95);
-  const [defaultProbability, setDefaultProbability] = useState(0.05);
-  const [creditClass, setCreditClass] = useState('High');
+  const [healthScore, setHealthScore] = useState(0);
+  const [defaultProbability, setDefaultProbability] = useState(0);
+  const [creditClass, setCreditClass] = useState('');
 
   // Liabilities Card: state variables
   const [liabilities, setLiabilities] = useState({
-    totalDebt: 60000,
-    monthlyPayment: 1500,
+    totalDebt: 0,
+    monthlyPayment: 0,
   });
 
   // Smart Expense Tracker: state variables
-  const [expenseText, setExpenseText] = useState('Paid 150 SAR for STC internet');
+  const [expenseText, setExpenseText] = useState('');
   const [expenseLoading, setExpenseLoading] = useState(false);
   const [expenseResult, setExpenseResult] = useState(null);
   
   // Transaction list (updates the expenses list/chart dynamically)
-  const [transactions, setTransactions] = useState([
-    { id: 1, description: 'Starbucks Coffee', amount: 25, category: 'Food & Dining', type: 'Expense' },
-    { id: 2, description: 'Rent Payment', amount: 3500, category: 'Rent & Housing', type: 'Expense' },
-    { id: 3, description: 'Uber Ride', amount: 45, category: 'Travel & Transport', type: 'Expense' },
-  ]);
+  const [transactions, setTransactions] = useState([]);
+  const [expensesLoading, setExpensesLoading] = useState(false);
 
   // AI Debt Simulator: state variables
-  const [simulateAmount, setSimulateAmount] = useState('45000');
-  const [simulateIncome, setSimulateIncome] = useState('10000'); // monthly income
+  const [simulateAmount, setSimulateAmount] = useState('');
+  const [simulateIncome, setSimulateIncome] = useState(''); // monthly income
   const [simLoading, setSimLoading] = useState(false);
   const [simResult, setSimResult] = useState(null);
 
@@ -125,17 +142,17 @@ const [investmentError, setInvestmentError] = useState('');
 
   // --- BUDGET TAB STATE VARIABLES ---
   const [aiBudget, setAiBudget] = useState(null);
-  const [budgets, setBudgets] = useState([
-    { category: 'Rent', allocated: 4000, spent: 3500 },
-    { category: 'Food', allocated: 2000, spent: 1850 },
-    { category: 'Shopping', allocated: 1500, spent: 900 },
-    { category: 'Bills', allocated: 1000, spent: 1150 },
-    { category: 'Transport', allocated: 800, spent: 450 },
-    { category: 'Health', allocated: 500, spent: 120 },
-    { category: 'Education', allocated: 1200, spent: 0 },
-    { category: 'Entertainment', allocated: 1000, spent: 850 },
-    { category: 'Other', allocated: 500, spent: 210 }
-  ]);
+const [budgets, setBudgets] = useState([
+  { category: 'Rent', allocated: 0, spent: 0 },
+  { category: 'Food', allocated: 0, spent: 0 },
+  { category: 'Shopping', allocated: 0, spent: 0 },
+  { category: 'Bills', allocated: 0, spent: 0 },
+  { category: 'Transport', allocated: 0, spent: 0 },
+  { category: 'Health', allocated: 0, spent: 0 },
+  { category: 'Education', allocated: 0, spent: 0 },
+  { category: 'Entertainment', allocated: 0, spent: 0 },
+  { category: 'Other', allocated: 0, spent: 0 },
+]);
   const [editingCategory, setEditingCategory] = useState(null); // string | null
   const [editAllocatedValue, setEditAllocatedValue] = useState('');
 
@@ -154,6 +171,58 @@ const [investmentError, setInvestmentError] = useState('');
     }
   };
 
+
+
+
+// =====================================================
+// RESTORE LAST ANALYSIS RESULTS AFTER PAGE REFRESH
+// =====================================================
+useEffect(() => {
+  localStorage.setItem('roya_active_tab', activeTab);
+}, [activeTab]);
+
+useEffect(() => {
+  const savedInvestmentResult =
+    localStorage.getItem("roya_investment_result");
+
+  const savedLoanComparison =
+    localStorage.getItem("roya_loan_comparison");
+
+  if (savedInvestmentResult) {
+    try {
+      setInvestmentResult(
+        JSON.parse(savedInvestmentResult)
+      );
+    } catch (error) {
+      console.error(
+        "Failed to restore investment result:",
+        error
+      );
+
+      localStorage.removeItem(
+        "roya_investment_result"
+      );
+    }
+  }
+
+  if (savedLoanComparison) {
+    try {
+      setLoanComparison(
+        JSON.parse(savedLoanComparison)
+      );
+    } catch (error) {
+      console.error(
+        "Failed to restore loan comparison:",
+        error
+      );
+
+      localStorage.removeItem(
+        "roya_loan_comparison"
+      );
+    }
+  }
+}, []);
+
   // Run on startup to check backend status
   useEffect(() => {
     const checkServer = async () => {
@@ -169,25 +238,161 @@ const [investmentError, setInvestmentError] = useState('');
     checkServer();
   }, []);
 
-  // Update dynamic calculations of Cashflow Net whenever income or expenses changes
   useEffect(() => {
-    const totalAddedExpenses = transactions
-      .filter(t => t.type === 'Expense')
-      .reduce((sum, t) => sum + t.amount, 0);
+  const loadUserExpenses = async () => {
+    const savedUserId = localStorage.getItem("roya_user_id");
 
-    // Baseline cluster expenses (from socioeconomic API) plus transaction list addition
-    const baselineExpenses = 6500; 
-    const currentMonthlyExpenses = baselineExpenses + (totalAddedExpenses / 6); // distributed
-    const monthlyInc = userProfile.income / 12;
+    if (!savedUserId) {
+      return;
+    }
 
-    setCashflow({
-      income: Math.round(monthlyInc),
-      expenses: Math.round(currentMonthlyExpenses),
-      net: Math.round(monthlyInc - currentMonthlyExpenses),
-    });
-  }, [transactions, userProfile.income]);
+    try {
+      setExpensesLoading(true);
+
+      
+      const response = await apiService.getUserExpenses(savedUserId);
+
+
+
+      const databaseExpenses = response.expenses.map((expense) => ({
+        id: expense.id,
+        description: expense.description,
+        amount: Number(expense.amount),
+        category: expense.category,
+        confidence: expense.confidence,
+        createdAt: expense.created_at,
+        type: "Expense",
+      }));
+
+      setTransactions(databaseExpenses);
+
+      console.log(
+        "Expenses restored from database:",
+        databaseExpenses
+      );
+    } catch (error) {
+      console.error(
+        "Failed to load user expenses:",
+        error
+      );
+    } finally {
+      setExpensesLoading(false);
+    }
+  };
+
+  loadUserExpenses();
+}, []);
+
+
+
+  // Update dynamic calculations of Cashflow Net whenever income or expenses changes
+useEffect(() => {
+  const totalMonthlyExpenses = transactions
+    .filter((transaction) => transaction.type === "Expense")
+    .reduce(
+      (total, transaction) =>
+        total + Number(transaction.amount || 0),
+      0
+    );
+
+  const monthlyIncome =
+    Number(userProfile.income || 0) / 12;
+
+  setCashflow({
+    income: Math.round(monthlyIncome),
+    expenses: Math.round(totalMonthlyExpenses),
+    net: Math.round(
+      monthlyIncome - totalMonthlyExpenses
+    ),
+  });
+
+}, [transactions, userProfile.income]);
 
   // --- HANDLERS ---
+
+  useEffect(() => {
+
+  const restoreCurrentUser = async () => {
+    const savedUserId = localStorage.getItem("roya_user_id");
+
+    if (!savedUserId) {
+      setAuthLoading(false);
+      return;
+    }
+
+    try {
+      const response = await apiService.getUser(savedUserId);
+      const user = response.user;
+
+      setUserProfile({
+        name: user.name,
+        age: user.age,
+        income: user.annual_income,
+        debt: user.total_debt,
+        education: user.education_level,
+        city: user.location,
+      });
+
+      setHealthScore(user.financial_health_score);
+
+      setCurrentView("dashboard");
+
+      console.log("Current user restored from database:", user);
+    } catch (error) {
+      console.error("Failed to restore current user:", error);
+
+      localStorage.removeItem("roya_user_id");
+      setCurrentView("onboarding");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+
+  restoreCurrentUser();
+}, []);
+
+useEffect(() => {
+const categoryMapping = {
+  "Food & Dining": "Food",
+  "Travel & Transport": "Transport",
+  "Rent & Housing": "Rent",
+
+  "Utilities": "Bills",
+  "Bills & Utilities": "Bills",
+
+  "Shopping": "Shopping",
+  "Health & Medical": "Health",
+  "Education": "Education",
+  "Entertainment": "Entertainment",
+  "Other": "Other",
+};
+
+  const spentByCategory = transactions.reduce(
+    (totals, transaction) => {
+      if (transaction.type !== "Expense") {
+        return totals;
+      }
+
+      const budgetCategory =
+        categoryMapping[transaction.category] || "Other";
+
+      totals[budgetCategory] =
+        (totals[budgetCategory] || 0) +
+        Number(transaction.amount);
+
+      return totals;
+    },
+    {}
+  );
+
+  setBudgets((previousBudgets) =>
+    previousBudgets.map((budget) => ({
+      ...budget,
+      spent: spentByCategory[budget.category] || 0,
+    }))
+  );
+}, [transactions]);
   
   // View 1: Handle onboarding registration form submission
  const handleOnboardSubmit = async (e) => {
@@ -212,6 +417,14 @@ const [investmentError, setInvestmentError] = useState('');
       debt: parseFloat(formData.debt),
       education: formData.education || "Bachelor's",
       city: formData.city || "Riyadh",
+      savings:
+        parseFloat(formData.savings),
+
+      monthlyDebtPayments:
+         parseFloat(formData.monthlyDebtPayments),
+
+      creditScore:
+           parseInt(formData.creditScore, 10),
     };
 
     // =====================================================
@@ -219,12 +432,35 @@ const [investmentError, setInvestmentError] = useState('');
     // =====================================================
 
     const onboardingResult = await apiService.onboardUser({
-      age: profileData.age,
-      annualIncome: profileData.income,
-      totalDebt: profileData.debt,
-      educationLevel: profileData.education,
-      location: profileData.city,
+
+    name: profileData.name,
+
+    age: profileData.age,
+
+    annualIncome: profileData.income,
+
+    totalDebt: profileData.debt,
+
+    educationLevel:
+      profileData.education,
+
+    location:
+      profileData.city,
+
+    currentSavings:
+      profileData.savings,
+
+    monthlyDebtPayments:
+      profileData.monthlyDebtPayments,
+
+    creditScore:
+      profileData.creditScore,
     });
+
+    localStorage.setItem(
+  "roya_user_id",
+  onboardingResult.user_id.toString()
+);
 
     console.log("REAL ONBOARDING RESULT:", onboardingResult);
 
@@ -256,6 +492,20 @@ setBudgets([
 
     setUserProfile(profileData);
 
+setTotalBalance(
+  Number(profileData.savings || 0)
+);
+
+setLiabilities({
+  totalDebt:
+    Number(profileData.debt || 0),
+
+  monthlyPayment:
+    Number(
+      profileData.monthlyDebtPayments || 0
+    ),
+});
+
     // =====================================================
     // UPDATE ML RESULTS
     // =====================================================
@@ -272,17 +522,7 @@ setBudgets([
       onboardingResult.credit_bracket
     );
 
-    // =====================================================
-    // UPDATE LIABILITIES
-    // =====================================================
 
-    setLiabilities({
-      totalDebt: profileData.debt,
-
-      monthlyPayment: Math.round(
-        profileData.debt * 0.025
-      ),
-    });
 
     // =====================================================
     // UPDATE CASHFLOW
@@ -376,60 +616,104 @@ setBudgets([
     }
   };
 
-  // Modals: Add Expense Submit Handler
   const handleModalExpenseSubmit = async (e) => {
-    e.preventDefault();
-    const amountVal = parseFloat(expenseForm.amount);
-    if (isNaN(amountVal) || amountVal <= 0 || !expenseForm.category) {
-      alert("Please provide a valid amount and select a category.");
-      return;
-    }
+  e.preventDefault();
 
-    const payload = {
-      amount: amountVal,
-      category: expenseForm.category,
-      date: expenseForm.date,
-      note: expenseForm.note,
-      type: 'Expense'
+  const amountVal =
+    parseFloat(expenseForm.amount);
+
+  if (
+    isNaN(amountVal) ||
+    amountVal <= 0 ||
+    !expenseForm.category
+  ) {
+    alert(
+      "Please provide a valid amount and select a category."
+    );
+
+    return;
+  }
+
+  const savedUserId =
+    localStorage.getItem("roya_user_id");
+
+  if (!savedUserId) {
+    alert("No logged-in user found.");
+    return;
+  }
+
+  try {
+    const description =
+      expenseForm.note.trim() ||
+      `${expenseForm.category} Expense`;
+
+    const response =
+      await apiService.saveExpense({
+
+        user_id:
+          Number(savedUserId),
+
+        description,
+
+        amount:
+          amountVal,
+      });
+
+    const savedExpense =
+      response.expense;
+
+    const newTransaction = {
+      id:
+        savedExpense.id,
+
+      description:
+        savedExpense.description,
+
+      amount:
+        Number(savedExpense.amount),
+
+      category:
+        savedExpense.category,
+
+      confidence:
+        savedExpense.confidence,
+
+      createdAt:
+        savedExpense.created_at,
+
+      type:
+        "Expense",
     };
 
-    try {
-      await apiService.addTransaction(payload);
-    } catch (err) {
-      console.error("Failed to post transaction:", err);
-    }
+    setTransactions((prev) => [
+      newTransaction,
+      ...prev,
+    ]);
 
-    // Update Cash Balance (Subtract expense)
-    setTotalBalance(prev => Math.max(0, prev - amountVal));
-
-    // Append to Transaction History list
-    const newTx = {
-      id: Date.now(),
-      description: expenseForm.note.trim() || `${expenseForm.category} Expense`,
-      amount: amountVal,
-      category: expenseForm.category,
-      type: 'Expense',
-      date: expenseForm.date
-    };
-    setTransactions(prev => [newTx, ...prev]);
-
-    // Update Budget Tracker Spent amounts
-    setBudgets(prev => prev.map(b => {
-      if (b.category.toLowerCase() === expenseForm.category.toLowerCase()) {
-        return { ...b, spent: b.spent + amountVal };
-      }
-      return b;
-    }));
-
-    // Reset Form & Close Modal
     setExpenseForm({
       amount: '',
+
       category: '',
-      date: new Date().toISOString().split('T')[0],
-      note: ''
+
+      date:
+        new Date()
+          .toISOString()
+          .split('T')[0],
+
+      note: '',
     });
+
     setActiveModal(null);
-  };
+
+  } catch (error) {
+    console.error(
+      "Failed to save expense:",
+      error
+    );
+
+    alert(error.message);
+  }
+};
 
   // Modals: Add Income Submit Handler
   const handleModalIncomeSubmit = async (e) => {
@@ -477,90 +761,158 @@ setBudgets([
     });
     setActiveModal(null);
   };
-// View: Invest -> Investment Suitability Analysis
 const handleAnalyzeInvestment = async () => {
   setInvestmentLoading(true);
-  setInvestmentError('');
-  setInvestmentResult(null);
+
+  setInvestmentError("");
 
   try {
     const profileData = {
-      monthly_income: Number(cashflow.income),
-      monthly_expenses: Number(cashflow.expenses),
-      current_savings: Number(totalBalance),
-      current_debt: Number(userProfile.debt),
-      monthly_debt_payments: 1500,
-      credit_score: 720,
-      age: Number(userProfile.age),
-      financial_health_score: Number(healthScore),
+      monthly_income:
+        Number(userProfile.income || 0) / 12,
+
+      monthly_expenses:
+        Number(cashflow.expenses || 0),
+
+      current_savings:
+        Number(userProfile.savings || 0),
+
+      current_debt:
+        Number(userProfile.debt || 0),
+
+      monthly_debt_payments:
+        Number(
+          userProfile.monthlyDebtPayments || 0
+        ),
+
+      credit_score:
+        Number(userProfile.creditScore || 650),
+
+      age:
+        Number(userProfile.age || 0),
+
+      financial_health_score:
+        Number(healthScore || 0),
     };
 
-    const response = await apiService.analyzeInvestment(profileData);
+    console.log(
+      "Investment Analysis Payload:",
+      profileData
+    );
 
-    setInvestmentResult(response.result);
+    const response =
+      await apiService.analyzeInvestment(
+        profileData
+      );
 
-    console.log('Investment Analysis Result:', response.result);
+    const result = response.result;
+
+    setInvestmentResult(result);
+
+    localStorage.setItem(
+      "roya_investment_result",
+      JSON.stringify(result)
+    );
+
   } catch (error) {
-    console.error('Investment analysis failed:', error);
-    setInvestmentError(error.message || 'Could not analyze investment.');
+    console.error(
+      "Investment analysis failed:",
+      error
+    );
+
+    setInvestmentError(
+      error.message ||
+      "Could not analyze investment."
+    );
+
   } finally {
     setInvestmentLoading(false);
   }
 };
- // View 2: Smart Expense Tracker
+// View 2: Smart Expense Tracker
 const handleAddExpense = async (e) => {
   e.preventDefault();
 
   if (!expenseText.trim()) return;
 
+  const savedUserId = localStorage.getItem("roya_user_id");
+
+  if (!savedUserId) {
+    alert("No logged-in user found.");
+    return;
+  }
+
   setExpenseLoading(true);
   setExpenseResult(null);
 
   try {
-    // Send description to real AI Expense Categorizer
-    const result = await apiService.categorize(expenseText);
+    // =====================================================
+    // 1. Send expense to backend
+    // Backend will:
+    // - Run ML categorization
+    // - Save expense in database
+    // =====================================================
 
-    console.log("REAL CATEGORIZATION RESULT:", result);
+    const response = await apiService.saveExpense({
+      user_id: Number(savedUserId),
+      description: expenseText,
+      amount: (() => {
+        const regex = /(\d+(?:\.\d+)?)\s*(?:sar|riyal|usd|\$)?/i;
+        const match = expenseText.match(regex);
 
-    setExpenseResult(result);
+        return match ? parseFloat(match[1]) : 0;
+      })(),
+    });
 
-    // Extract amount from text
-    const regex = /(\d+(?:\.\d+)?)\s*(?:sar|riyal|usd|\$)?/i;
-    const match = expenseText.match(regex);
+    console.log("SAVED EXPENSE RESULT:", response);
 
-    const amount = match ? parseFloat(match[1]) : 0;
+    // =====================================================
+    // 2. Get saved expense returned from backend
+    // =====================================================
+
+    const savedExpense = response.expense;
 
     const newTransaction = {
-      id: Date.now(),
-      description: expenseText,
-      amount: amount,
-      category: result.category,
-      confidence: result.confidence,
+      id: savedExpense.id,
+      description: savedExpense.description,
+      amount: Number(savedExpense.amount),
+      category: savedExpense.category,
+      confidence: savedExpense.confidence,
+      createdAt: savedExpense.created_at,
       type: "Expense",
     };
 
-    // Add transaction
+    // =====================================================
+    // 3. Add saved expense to UI immediately
+    // =====================================================
+
     setTransactions((prev) => [
       newTransaction,
       ...prev,
     ]);
 
-    // Update balance
-    setTotalBalance((prev) =>
-      Math.max(0, prev - amount)
-    );
 
-    // Show result
+    // =====================================================
+    // 5. Show ML categorization result
+    // =====================================================
+
     setExpenseResult({
-      ...result,
-      amount,
+      category: savedExpense.category,
+      confidence: savedExpense.confidence,
+      amount: Number(savedExpense.amount),
     });
 
+    // =====================================================
+    // 6. Clear input
+    // =====================================================
+
+    setExpenseText("");
+
   } catch (error) {
-    console.error("Expense categorization failed:", error);
+    console.error("Expense save failed:", error);
 
     alert(
-      `Could not categorize expense.\n${error.message}`
+      `Could not save expense.\n${error.message}`
     );
 
   } finally {
@@ -636,39 +988,117 @@ const handleAddExpense = async (e) => {
     }
   };
 
-  // Apply simulated loan to actual liabilities card
-  const applySimulatedLoan = () => {
-    if (!simResult) return;
-    
-    // Update Liabilities Card state variables
-    setLiabilities(prev => ({
-      totalDebt: simResult.newDebtTotal,
-      monthlyPayment: prev.monthlyPayment + simResult.monthlyPayment,
+const applySimulatedLoan = async () => {
+  if (!simResult) return;
+
+  try {
+    const userId = Number(
+      localStorage.getItem("roya_user_id")
+    );
+
+    if (!userId) {
+      alert("User ID was not found.");
+      return;
+    }
+
+    const newDebtTotal = Number(
+      simResult.newDebtTotal
+    );
+
+    const newMonthlyPayment =
+      Number(liabilities.monthlyPayment) +
+      Number(simResult.monthlyPayment);
+
+    const newBalance =
+      Number(totalBalance) +
+      Number(simulateAmount);
+
+    await apiService.updateFinancialState(
+      userId,
+      {
+        current_debt: newDebtTotal,
+
+        monthly_debt_payments:
+          newMonthlyPayment,
+
+        current_savings:
+          newBalance,
+      }
+    );
+
+    setLiabilities({
+      totalDebt: newDebtTotal,
+      monthlyPayment: newMonthlyPayment,
+    });
+
+    setUserProfile((prev) => ({
+      ...prev,
+
+      debt: newDebtTotal,
+
+      monthlyDebtPayments:
+        newMonthlyPayment,
+
+      savings: newBalance,
     }));
 
-    // Update profile debt state to sync risk recalculations
-    setUserProfile(prev => ({ ...prev, debt: simResult.newDebtTotal }));
+    setTotalBalance(newBalance);
 
-    // Add loan principal to cash balance (Total Balance increases dynamically!)
-    setTotalBalance(prev => prev + parseFloat(simulateAmount));
-
-    // Clear simulation results
     setSimResult(null);
-    setSimulateAmount('45000');
-  };
+
+    setSimulateAmount("45000");
+
+    console.log(
+      "Financial state saved successfully."
+    );
+
+  } catch (error) {
+    console.error(
+      "Failed to apply simulated loan:",
+      error
+    );
+
+    alert(
+      error.message ||
+      "Could not save the new financial state."
+    );
+  }
+};
 
   // Sign out handler
-  const handleSignOut = () => {
-    setFormData({
-      name: '',
-      age: '28',
-      income: '120000',
-      debt: '60000',
-      education: "Bachelor's",
-      city: 'Riyadh',
-    });
-    setCurrentView('onboarding');
-  };
+const handleSignOut = () => {
+  localStorage.removeItem("roya_user_id");
+
+  localStorage.removeItem(
+    "roya_investment_result"
+  );
+
+  localStorage.removeItem(
+    "roya_loan_comparison"
+  );
+
+  setInvestmentResult(null);
+
+  setLoanComparison(null);
+
+  setTransactions([]);
+
+  setCurrentView("onboarding");
+
+  setActiveTab("Home");
+
+  setFormData({
+    name: "",
+    age: "28",
+    income: "120000",
+    debt: "60000",
+    education: "Bachelor's",
+    city: "Riyadh",
+    savings: "10000",
+    monthlyDebtPayments: "1500",
+    creditScore: "720",
+  });
+};
 
   // Radial circle details
   const radius = 48;
@@ -679,51 +1109,129 @@ const handleAddExpense = async (e) => {
   const healthLabel = healthScore >= 80 ? 'Healthy' : (healthScore >= 55 ? 'Caution' : 'Critical');
   const healthLabelColor = healthScore >= 80 ? 'text-brand-green' : (healthScore >= 55 ? 'text-yellow-500' : 'text-red-500');
 
-  const handleCompareLoans = async () => {
+const handleCompareLoans = async () => {
   try {
     setLoanLoading(true);
 
-    const result = await apiService.compareLoanScenarios({
-      profile: {
-        monthly_income: userProfile.income / 12,
-        monthly_expenses: cashflow.expenses,
-        current_savings: Math.max(totalBalance, 0),
-        current_debt: userProfile.debt,
-        monthly_debt_payments: 1500,
-        credit_score:
-          creditClass === "High" ? 750 :
-          creditClass === "Average" ? 650 : 550,
-        age: userProfile.age,
-        home_ownership: 1,
-        dependents: 0,
-      },
+    const amounts = loanForm.amounts
+      .split(",")
+      .map((value) => Number(value.trim()))
+      .filter((value) =>
+        Number.isFinite(value) && value > 0
+      );
 
-      amounts: loanForm.amounts
-        .split(",")
-        .map(Number)
-        .filter((n) => n > 0),
+    const durations = loanForm.durations
+      .split(",")
+      .map((value) => Number(value.trim()))
+      .filter((value) =>
+        Number.isFinite(value) &&
+        value > 0 &&
+        value <= 600
+      );
 
-      durations_months: loanForm.durations
-        .split(",")
-        .map(Number)
-        .filter((n) => n > 0),
+    if (amounts.length === 0) {
+      alert(
+        "Please enter at least one valid loan amount."
+      );
 
-      interest_rate: Number(loanForm.interestRate),
-      decision_purpose: loanForm.purpose,
-      asset_retention_rate: 0.85,
-      comparison_horizon_months: 12,
-      near_optimal_threshold: 2,
-      max_near_optimal_alternatives: 3,
-    });
+      return;
+    }
+
+    if (durations.length === 0) {
+      alert(
+        "Please enter valid loan durations between 1 and 600 months."
+      );
+
+      return;
+    }
+
+    const result =
+      await apiService.compareLoanScenarios({
+        profile: {
+          monthly_income:
+            Number(userProfile.income || 0) / 12,
+
+          monthly_expenses:
+            Number(cashflow.expenses || 0),
+
+          current_savings:
+            Number(userProfile.savings || 0),
+
+          current_debt:
+            Number(userProfile.debt || 0),
+
+          monthly_debt_payments:
+            Number(
+              userProfile.monthlyDebtPayments || 0
+            ),
+
+          credit_score:
+            Number(userProfile.creditScore || 650),
+
+          age:
+            Number(userProfile.age || 0),
+
+          home_ownership: 1,
+
+          dependents: 0,
+        },
+
+        amounts,
+
+        durations_months: durations,
+
+        interest_rate:
+          Number(loanForm.interestRate),
+
+        decision_purpose:
+          loanForm.purpose,
+
+        asset_retention_rate: 0.85,
+
+        comparison_horizon_months: 12,
+
+        near_optimal_threshold: 2,
+
+        max_near_optimal_alternatives: 3,
+      });
 
     setLoanComparison(result);
+
+    localStorage.setItem(
+      "roya_loan_comparison",
+      JSON.stringify(result)
+    );
+
   } catch (error) {
-    console.error(error);
-    alert("Could not compare loan scenarios.");
+    console.error(
+      "Loan comparison failed:",
+      error
+    );
+
+    alert(
+      error.message ||
+      "Could not compare loan scenarios."
+    );
+
   } finally {
     setLoanLoading(false);
   }
 };
+
+if (authLoading) {
+  return (
+    <div className="min-h-screen bg-[#090b10]" />
+  );
+}
+
+if (currentView === "landing") {
+  return (
+    <LandingPage
+      onGetStarted={() => setCurrentView("onboarding")}
+      onLogin={() => setCurrentView("onboarding")}
+    />
+  );
+}
 
   // --- RENDER VIEW 1: ONBOARDING ---
   if (currentView === 'onboarding') {
@@ -871,6 +1379,71 @@ const handleAddExpense = async (e) => {
           <span className={`w-2 h-2 rounded-full ${backendOnline ? 'bg-brand-green animate-pulse' : 'bg-brand-cyan'}`} />
           {backendOnline ? 'FastAPI Backend Online (Live Mode)' : 'FastAPI Backend Offline (Offline Failover Enabled)'}
         </div>
+
+        <div className="grid grid-cols-3 gap-4">
+
+  <div>
+    <label className="text-xs text-brand-gray block mb-1">
+      Current Savings (SAR)
+    </label>
+
+    <input
+      type="number"
+      min="0"
+      value={formData.savings}
+      onChange={(e) =>
+        setFormData((prev) => ({
+          ...prev,
+          savings: e.target.value,
+        }))
+      }
+      className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white"
+    />
+  </div>
+
+
+  <div>
+    <label className="text-xs text-brand-gray block mb-1">
+      Monthly Debt Payments
+    </label>
+
+    <input
+      type="number"
+      min="0"
+      value={formData.monthlyDebtPayments}
+      onChange={(e) =>
+        setFormData((prev) => ({
+          ...prev,
+          monthlyDebtPayments:
+            e.target.value,
+        }))
+      }
+      className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white"
+    />
+  </div>
+
+
+  <div>
+    <label className="text-xs text-brand-gray block mb-1">
+      Credit Score
+    </label>
+
+    <input
+      type="number"
+      min="300"
+      max="850"
+      value={formData.creditScore}
+      onChange={(e) =>
+        setFormData((prev) => ({
+          ...prev,
+          creditScore: e.target.value,
+        }))
+      }
+      className="w-full text-sm px-4 py-2.5 bg-[#0E1326] border border-white/5 rounded-xl text-white"
+    />
+  </div>
+
+</div>
       </div>
     );
   }
@@ -1730,6 +2303,8 @@ const handleAddExpense = async (e) => {
     result.tradeOffSummary ||
     [];
 
+
+
   if (!best) {
     return (
       <div className="glass-card p-6 rounded-3xl text-sm text-brand-gray">
@@ -1737,6 +2312,7 @@ const handleAddExpense = async (e) => {
       </div>
     );
   }
+  
               return <div className="space-y-6">
                 <div className="glass-card p-6 rounded-3xl border border-brand-green/20">
                   <div className="flex flex-wrap justify-between gap-4 border-b border-white/5 pb-4 mb-5"><div><span className="text-[10px] uppercase tracking-wider text-brand-green font-bold">Recommended Scenario</span><h4 className="text-2xl font-extrabold text-white mt-1">SAR {Number(best.decision?.amount ?? 0).toLocaleString()} over {best.decision?.duration_months ?? '-'} months</h4></div><div className="text-right"><span className="text-xs text-brand-gray">Scenario Score</span><div className="text-3xl font-extrabold text-brand-cyan">{best.scenario_score ?? best.base_score ?? '-'}</div></div></div>

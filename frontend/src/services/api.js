@@ -43,32 +43,77 @@ export const apiService = {
     }
   },
 
+  getUser: async (userId) => {
+  try {
+    const response = await apiClient.get(`/api/users/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error("Get user request failed:", error);
+    throw new Error(getErrorMessage(error));
+  }
+},
+
+saveExpense: async (expenseData) => {
+  try {
+    const response = await apiClient.post("/api/expenses", expenseData);
+    return response.data;
+  } catch (error) {
+    console.error("Save expense request failed:", error);
+    throw new Error(getErrorMessage(error));
+  }
+},
+
+getUserExpenses: async (userId) => {
+  try {
+    const response = await apiClient.get(
+      `/api/users/${userId}/expenses`
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error("Get user expenses request failed:", error);
+    throw new Error(getErrorMessage(error));
+  }
+},
+
   // =========================================================
   // 2. ONBOARD USER
   // =========================================================
   onboardUser: async ({
-    age,
-    annualIncome,
-    totalDebt,
-    educationLevel,
-    location,
-  }) => {
-    try {
-      const response = await apiClient.post('/api/onboard-user', {
-        age: Number(age),
-        annual_income: Number(annualIncome),
-        total_debt: Number(totalDebt),
-        education_level: educationLevel,
-        location,
-      });
+  name,
+  age,
+  annualIncome,
+  totalDebt,
+  educationLevel,
+  location,
+  currentSavings,
+  monthlyDebtPayments,
+  creditScore,
+}) => {
+  try {
+    const response = await apiClient.post('/api/onboard-user', {
+      name: name,
+      age: Number(age),
+      annual_income: Number(annualIncome),
+      total_debt: Number(totalDebt),
+      education_level: educationLevel,
+      location: location,
+      current_savings:
+      Number(currentSavings || 0),
 
-      return response.data;
-    } catch (error) {
-      console.error('Onboarding request failed:', error);
-      throw new Error(getErrorMessage(error));
-    }
-  },
+    monthly_debt_payments:
+      Number(monthlyDebtPayments || 0),
 
+    credit_score:
+      Number(creditScore || 650),
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error('Onboarding request failed:', error);
+    throw new Error(getErrorMessage(error));
+  }
+},
   // =========================================================
 // 3. Categorize Expense
 // AI Expense Categorization Model
