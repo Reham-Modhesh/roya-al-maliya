@@ -42,7 +42,7 @@ import {
   Clock,
   PlusCircle,
 } from 'lucide-react';
-import { apiService, tokenStorage } from './services/api';
+import { apiService, tokenStorage, decodeTokenPayload } from './services/api';
 import { useLanguage } from './i18n/LanguageContext';
 
 // Pure helper — compute age from ISO date string (yyyy-mm-dd)
@@ -406,8 +406,6 @@ useEffect(() => {
   useEffect(() => {
 
   const restoreCurrentUser = async () => {
-    // Prefer JWT-based session restore; fall back to user-id lookup for
-    // accounts created before tokens were introduced.
     const token = tokenStorage.get();
     const savedUserId = localStorage.getItem("roya_user_id");
 
@@ -416,10 +414,53 @@ useEffect(() => {
       return;
     }
 
+    // ── Phase 1: instant restore from JWT payload (no network) ──
+    // Tokens issued after the profile-snapshot update embed name, role, and
+    // has_income directly so the app can show the correct view immediately,
+    // even when the backend is slow or temporarily unreachable.
+    if (token) {
+      const localPayload = decodeTokenPayload(token);
+      if (localPayload && localPayload.sub) {
+        const cachedRole  = localPayload.role  || localStorage.getItem('roya_user_role') || 'user';
+        const cachedEmail = localPayload.email || localStorage.getItem('roya_user_email') || '';
+        const cachedName  = localPayload.name  || '';
+
+        if (cachedName) setUserProfile(prev => ({ ...prev, name: cachedName }));
+        setUserRole(cachedRole);
+        setUserEmail(cachedEmail);
+
+        // Check token expiry locally so we don't leave an expired token sitting
+        const nowSecs = Math.floor(Date.now() / 1000);
+        if (localPayload.exp && localPayload.exp < nowSecs) {
+          // Expired — clear and bail before any network call
+          console.warn("Session expired (local check) — signing out.");
+          tokenStorage.clear();
+          localStorage.removeItem("roya_user_id");
+          localStorage.removeItem("roya_user_role");
+          localStorage.removeItem("roya_user_email");
+          setCurrentView("landing");
+          setAuthLoading(false);
+          return;
+        }
+
+        // Show the right view immediately using embedded snapshot
+        if (localPayload.has_income) {
+          setCurrentView("dashboard");
+        } else {
+          setCurrentView("onboarding");
+        }
+
+        // Release the loading spinner so the user sees content right away
+        setAuthLoading(false);
+      }
+    }
+
+    // ── Phase 2: background server sync for the full profile ──
+    // This runs after the UI is already showing.  Failures here are silent
+    // for transient errors; only a definitive 401 signs the user out.
     try {
       let response;
       if (token) {
-        // Primary path: validate the JWT without trusting a raw user id
         response = await apiService.getMe();
       } else {
         // Legacy fallback: sessions created before JWT support
@@ -445,31 +486,32 @@ useEffect(() => {
       if (user.role) localStorage.setItem('roya_user_role', user.role);
       if (user.email) localStorage.setItem('roya_user_email', user.email);
 
-      // Only go to dashboard if user has a real financial profile
+      // Reconcile view with authoritative server data
       if (user.annual_income > 0) {
         setCurrentView("dashboard");
       } else {
         setCurrentView("onboarding");
       }
 
-      console.log("Session restored:", user.email);
+      console.log("Session synced from server:", user.email);
     } catch (error) {
       const status = error?.response?.status ?? error?.status;
       if (status === 401) {
-        // Token is invalid or expired — clear credentials and go to landing
-        console.warn("Session expired — signing out.");
+        // Definitive auth failure — the token was rejected server-side
+        console.warn("Session rejected by server — signing out.");
         tokenStorage.clear();
         localStorage.removeItem("roya_user_id");
         localStorage.removeItem("roya_user_role");
         localStorage.removeItem("roya_user_email");
         setCurrentView("landing");
+        setUserProfile({ name: '', age: '', income: '', debt: '', education: '', city: '' });
       } else {
-        // Transient network / server error — keep credentials, show landing
-        // so the user can retry signing in without losing their stored session.
-        console.error("Could not reach server during session restore:", error);
-        setCurrentView("landing");
+        // Transient network / server error — keep the locally-decoded view
+        // that Phase 1 already applied; user stays logged in.
+        console.warn("Background session sync failed (transient) — keeping local session:", error.message);
       }
     } finally {
+      // Ensure the spinner is cleared even if Phase 1 was skipped (legacy path)
       setAuthLoading(false);
     }
   };

@@ -20,6 +20,26 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/**
+ * Decode the JWT payload without signature verification (client-side only).
+ * Returns the payload object, or null if the token is missing / malformed.
+ * Do NOT use this for security decisions — only for UX optimisation
+ * (e.g. restoring a session view before the server responds).
+ */
+export const decodeTokenPayload = (token) => {
+  if (!token) return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    // Base64URL → Base64 → JSON
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(base64);
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+};
+
 const getErrorMessage = (error) => {
   if (error.response?.data?.detail) {
     return typeof error.response.data.detail === 'string'
@@ -204,7 +224,11 @@ getUserExpenses: async (userId) => {
       existing_user_id: existingUserId || null,
     });
 
-    return response.data;
+    const data = response.data;
+    // Persist the refreshed token (now carries has_income=true) so the next
+    // page load can restore the session without a server round-trip.
+    if (data.access_token) tokenStorage.set(data.access_token);
+    return data;
   } catch (error) {
     console.error('Onboarding request failed:', error);
     throw new Error(getErrorMessage(error));

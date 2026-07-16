@@ -547,11 +547,13 @@ _JWT_SECRET = _JWT_SECRET_ENV
 _JWT_ALGORITHM = "HS256"
 _JWT_EXPIRE_DAYS = 30
 
-def create_access_token(user_id: int, email: str, role: str) -> str:
+def create_access_token(user_id: int, email: str, role: str, name: str = "", has_income: bool = False) -> str:
     payload = {
         "sub": str(user_id),
         "email": email,
         "role": role,
+        "name": name,
+        "has_income": has_income,
         "exp": datetime.datetime.utcnow() + datetime.timedelta(days=_JWT_EXPIRE_DAYS),
     }
     return pyjwt.encode(payload, _JWT_SECRET, algorithm=_JWT_ALGORITHM)
@@ -620,7 +622,7 @@ async def register(request: RegisterRequest):
         db.add(user)
         db.commit()
         db.refresh(user)
-        token = create_access_token(user.id, user.email, user.role)
+        token = create_access_token(user.id, user.email, user.role, name=user.name, has_income=False)
         return {
             "status": "created",
             "user_id": user.id,
@@ -652,7 +654,10 @@ async def login(request: LoginRequest):
             raise HTTPException(status_code=401, detail="Invalid email or password.")
 
         needs_onboarding = (user.annual_income == 0.0)
-        token = create_access_token(user.id, user.email, user.role)
+        token = create_access_token(
+            user.id, user.email, user.role,
+            name=user.name, has_income=not needs_onboarding,
+        )
         return {
             "status": "ok",
             "user_id": user.id,
@@ -1259,6 +1264,15 @@ async def onboard_user(request: OnboardUserRequest):
         # ------------------------------------------------------
         response_data = result.model_dump()
         response_data["user_id"] = saved_user_id
+
+        # Issue a refreshed token that reflects the completed profile so the
+        # frontend can restore the session from the token alone (has_income=True).
+        if user_profile.email and user_profile.role:
+            refreshed_token = create_access_token(
+                user_profile.id, user_profile.email, user_profile.role,
+                name=user_profile.name, has_income=True,
+            )
+            response_data["access_token"] = refreshed_token
 
         return response_data
         
