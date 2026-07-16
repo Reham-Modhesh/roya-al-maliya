@@ -1619,7 +1619,7 @@ if (currentView === "landing") {
 
   // --- RENDER VIEW 2: MAIN DASHBOARD ---
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f6f8fa]">
+    <div className="flex h-screen overflow-hidden bg-[#07111d]">
       
       {/* ── Sidebar — Figma design ─────────────────────────────────────────── */}
       <aside className="w-[220px] bg-[#1a4a56] flex flex-col shrink-0">
@@ -1724,7 +1724,7 @@ if (currentView === "landing") {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col overflow-y-auto">
+      <main className="flex-1 flex flex-col overflow-y-auto bg-[#07111d]">
 
         {/* ── Overview Tab (new Figma design) ─────────────────────────────── */}
         {activeTab === 'Overview' && (
@@ -1818,11 +1818,11 @@ if (currentView === "landing") {
           />
         )}
         {activeTab === 'SimResults' && !homePurchaseResult && (
-          <div className="flex-1 flex items-center justify-center bg-[#f6f8fa] min-h-screen">
+          <div className="flex-1 flex items-center justify-center bg-[#07111d] min-h-screen">
             <div className="text-center p-10">
-              <p className="text-gray-400 mb-3">No simulation result yet.</p>
+              <p className="text-white/40 mb-3">No simulation result yet.</p>
               <button onClick={() => setActiveTab('NewSim')}
-                className="text-sm text-[#2a9d8f] hover:underline cursor-pointer">
+                className="text-sm text-[#0abfb8] hover:underline cursor-pointer">
                 Run a simulation →
               </button>
             </div>
